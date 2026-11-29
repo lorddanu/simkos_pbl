@@ -49,6 +49,7 @@ if ($sewa) {
     $jatuhTempo = $tanggalTempo->format('j') . ' ' .
         substr(BULAN[(int) $tanggalTempo->format('n')], 0, 3) . ' ' .
         $tanggalTempo->format('Y');
+    $mulaiPengingat = $tanggalTempo->modify('-7 days');
 }
 $bayar = null;
 if ($sewa) {
@@ -61,6 +62,9 @@ if ($sewa) {
     $bayar = $st->fetch() ?: null;
 }
 $sudahUnggah = $bayar && $bayar['status_verifikasi'] !== 'ditolak'; // ditolak -> boleh unggah ulang
+$hariIni = new DateTimeImmutable('today');
+$tampilkanPengingat = $sewa && !$sudahUnggah && isset($mulaiPengingat)
+    && $hariIni >= $mulaiPengingat; // tampil mulai H-7 sampai pembayaran diunggah
 $statusLabel = ['menunggu' => ['Menunggu verifikasi', 'wait'], 'diterima' => ['Lunas', 'ok'], 'ditolak' => ['Ditolak, unggah ulang', 'no']];
 [$labelStatus, $kelasStatus] = $bayar ? $statusLabel[$bayar['status_verifikasi']] : ['Belum dibayar', ''];
 
@@ -193,7 +197,7 @@ if ($idPenghuni && $page === 'feedback') {
       <div class="kamar"><span>Kamar <?= h($sewa['nomor_kamar']) ?></span><span class="aktif">Aktif</span></div>
     </div>
 
-    <?php if (!$sudahUnggah): ?>
+    <?php if ($tampilkanPengingat): ?>
     <div class="card warn">
       <h2>Pengingat</h2>
       <small>Pembayaran <?= h(BULAN[(int) date('n')]) ?> jatuh tempo <?= h($jatuhTempo) ?></small>
