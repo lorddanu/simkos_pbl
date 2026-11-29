@@ -70,8 +70,9 @@ if ($sewa) {
 }
 $sudahUnggah = $bayar && $bayar['status_verifikasi'] !== 'ditolak'; // ditolak -> boleh unggah ulang
 $hariIni = new DateTimeImmutable('today');
-$tampilkanPengingat = $sewa && !$sudahUnggah && isset($mulaiPengingat)
-    && $hariIni >= $mulaiPengingat; // tampil mulai H-7 sampai pembayaran diunggah
+$tampilkanPengingat = $sewa
+    && (!$bayar || $bayar['status_verifikasi'] !== 'diterima')
+    && isset($mulaiPengingat) && $hariIni >= $mulaiPengingat; // tetap muncul sampai pembayaran diterima admin
 $statusLabel = ['menunggu' => ['Menunggu verifikasi', 'wait'], 'diterima' => ['Lunas', 'ok'], 'ditolak' => ['Ditolak, unggah ulang', 'no']];
 [$labelStatus, $kelasStatus] = $bayar ? $statusLabel[$bayar['status_verifikasi']] : ['Belum dibayar', ''];
 
