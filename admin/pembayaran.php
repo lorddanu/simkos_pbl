@@ -308,16 +308,11 @@ include __DIR__ . '/../includes/header.php';
                         <span class="month-arrow disabled" aria-disabled="true">&#8250;</span>
                     <?php endif; ?>
                 </div>
-                <form method="get" class="month-direct-picker">
-                    <label for="bulanLaporan">Pilih bulan</label>
-                    <input type="month" id="bulanLaporan" name="bulan" value="<?= h($bulanDipilih) ?>" min="<?= $tahunSekarang ?>-01" max="<?= h(date('Y-m')) ?>">
-                    <button type="submit" class="action-button btn-proof">Tampilkan</button>
-                </form>
             </div>
 
             <div class="stats-grid report-stats">
                 <article class="stat-card">
-                    <span class="stat-number"><?= h(number_format($totalBulan / 1000000, 2, ',', '.')) ?>jt</span>
+                    <span class="stat-number">Rp <?= h(number_format($totalBulan / 1000000, 2, ',', '.')) ?>jt</span>
                     <span class="stat-label">Pendapatan diterima</span>
                 </article>
                 <article class="stat-card">
@@ -347,10 +342,6 @@ include __DIR__ . '/../includes/header.php';
                         <?php endforeach; ?>
                     <?php endif; ?>
                 </div>
-                <div class="payment-report-total">
-                    <strong>Total Pendapatan</strong>
-                    <strong>Rp <?= h(number_format($totalBulan, 0, ',', '.')) ?></strong>
-                </div>
             </section>
 
             <section class="previous-report-section">
@@ -364,7 +355,7 @@ include __DIR__ . '/../includes/header.php';
                         <a class="previous-report-card" href="pembayaran.php?bulan=<?= h($bulan) ?>#laporan-pembayaran">
                             <div>
                                 <strong><?= h(date('F Y', strtotime($bulan . '-01'))) ?></strong>
-                                <span><?= (int) $ringkasan['jumlah'] ?> pembayaran lunas</span>
+                                <span><?= (int) $ringkasan['jumlah'] ?> kamar lunas</span>
                             </div>
                             <div class="previous-report-total">
                                 <strong>Rp <?= h(number_format($ringkasan['total'], 0, ',', '.')) ?></strong>
