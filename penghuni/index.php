@@ -56,7 +56,7 @@ if ($sewa) {
     // Pembayaran booking tetap menjadi pembayaran periode pertama setelah pengajuan
     // dikonversi menjadi sewa aktif. Pembayaran berikutnya terhubung langsung ke id_sewa.
     $st = $pdo->prepare(
-        'SELECT id_pembayaran, id_pengajuan_sewa, file_bukti, status_verifikasi
+        'SELECT id_pembayaran, id_pengajuan_sewa, file_bukti, status_verifikasi, notifikasi_dibaca
            FROM pembayaran
           WHERE (id_sewa = ?
              OR id_pengajuan_sewa = (
@@ -74,6 +74,39 @@ $tampilkanPengingat = $sewa && !$sudahUnggah && isset($mulaiPengingat)
     && $hariIni >= $mulaiPengingat; // tampil mulai H-7 sampai pembayaran diunggah
 $statusLabel = ['menunggu' => ['Menunggu verifikasi', 'wait'], 'diterima' => ['Lunas', 'ok'], 'ditolak' => ['Ditolak, unggah ulang', 'no']];
 [$labelStatus, $kelasStatus] = $bayar ? $statusLabel[$bayar['status_verifikasi']] : ['Belum dibayar', ''];
+
+// Saat penghuni membuka area notifikasi (dashboard/feedback), tandai pembaruan yang sudah dilihat.
+if ($idPenghuni && in_array($_GET['page'] ?? 'dash', ['dash', 'feedback'], true)) {
+    $pdo->prepare("UPDATE pembayaran SET notifikasi_dibaca = TRUE
+                    WHERE status_verifikasi IN ('diterima', 'ditolak')
+                      AND (id_sewa IN (SELECT id_sewa FROM sewa WHERE id_penghuni = ?)
+                           OR id_pengajuan_sewa IN (SELECT id_pengajuan FROM pengajuan_sewa WHERE id_penghuni = ?))")
+        ->execute([$idPenghuni, $idPenghuni]);
+    $pdo->prepare("UPDATE pengajuan_sewa SET notifikasi_dibaca = TRUE
+                    WHERE id_penghuni = ? AND notifikasi_dibaca = FALSE")
+        ->execute([$idPenghuni]);
+    if (($_GET['page'] ?? '') === 'feedback') {
+        $pdo->prepare("UPDATE saran_kritik SET notifikasi_dibaca = TRUE
+                        WHERE id_penghuni = ? AND notifikasi_dibaca = FALSE")
+            ->execute([$idPenghuni]);
+    }
+}
+$jumlahNotifikasiPenghuni = 0;
+if ($idPenghuni) {
+    $stNotif = $pdo->prepare(
+        "SELECT
+            (SELECT COUNT(*) FROM pengajuan_sewa WHERE id_penghuni = ? AND notifikasi_dibaca = FALSE) +
+            (SELECT COUNT(*) FROM pembayaran p
+              WHERE p.status_verifikasi IN ('diterima', 'ditolak') AND p.notifikasi_dibaca = FALSE
+                AND (p.id_sewa IN (SELECT id_sewa FROM sewa WHERE id_penghuni = ?)
+                     OR p.id_pengajuan_sewa IN (SELECT id_pengajuan FROM pengajuan_sewa WHERE id_penghuni = ?))) +
+            (SELECT COUNT(*) FROM saran_kritik WHERE id_penghuni = ? AND notifikasi_dibaca = FALSE)"
+    );
+    $stNotif->execute([$idPenghuni, $idPenghuni, $idPenghuni, $idPenghuni]);
+    $jumlahNotifikasiPenghuni = (int) $stNotif->fetchColumn();
+}
+if ($tampilkanPengingat) $jumlahNotifikasiPenghuni++;
+$adaNotifikasiPenghuni = $jumlahNotifikasiPenghuni > 0;
 
 $error = $_SESSION['error'] ?? '';
 unset($_SESSION['error']);
@@ -170,8 +203,9 @@ if ($idPenghuni && $page === 'feedback') {
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="m13 8-4 4 4 4"></path></svg>
     </a>
     <h1>SIMKOS</h1>
-    <a class="notification-button" href="index.php?page=dash#notifikasi" aria-label="Notifikasi pembayaran" title="Notifikasi pembayaran">
+    <a class="notification-button" href="index.php?page=dash#notifikasi" aria-label="Notifikasi" title="Notifikasi">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m4 7 8 6 8-6"></path></svg>
+      <?php if ($adaNotifikasiPenghuni): ?><span class="notification-alert" aria-label="Ada notifikasi baru">!</span><?php endif; ?>
     </a>
 <div class="profile-menu" data-profile-menu>
       <button type="button" class="icon profile-button" data-profile-button aria-label="Menu profil" aria-expanded="false" aria-controls="profileDropdown">
