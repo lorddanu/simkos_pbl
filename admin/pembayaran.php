@@ -124,17 +124,21 @@ $pembayaranMenunggu = $st->fetchAll();
 
 /* Data laporan pembayaran: hanya pembayaran yang sudah diterima. */
 $tahunSekarang = (int) date('Y');
-$tahunDipilih = filter_input(INPUT_GET, 'tahun', FILTER_VALIDATE_INT) ?: $tahunSekarang;
-if ($tahunDipilih < 2000 || $tahunDipilih > $tahunSekarang) $tahunDipilih = $tahunSekarang;
+$tahunDipilih = $tahunSekarang; // Laporan hanya tersedia untuk tahun kalender berjalan.
 
 $bulanDipilih = trim($_GET['bulan'] ?? date('Y-m'));
-if (!preg_match('/^\\d{4}-(0[1-9]|1[0-2])$/', $bulanDipilih)) $bulanDipilih = date('Y-m');
-if ($bulanDipilih > date('Y-m')) $bulanDipilih = date('Y-m');
+if (
+    !preg_match('/^\\d{4}-(0[1-9]|1[0-2])$/', $bulanDipilih)
+    || substr($bulanDipilih, 0, 4) !== (string) $tahunSekarang
+    || $bulanDipilih > date('Y-m')
+) {
+    $bulanDipilih = date('Y-m');
+}
 
 $awalBulan = $bulanDipilih . '-01';
 $awalBulanBerikut = (new DateTimeImmutable($awalBulan))->modify('+1 month')->format('Y-m-d');
-$awalTahun = sprintf('%04d-01-01', $tahunDipilih);
-$awalTahunBerikut = sprintf('%04d-01-01', $tahunDipilih + 1);
+$awalTahun = sprintf('%04d-01-01', $tahunSekarang);
+$awalTahunBerikut = sprintf('%04d-01-01', $tahunSekarang + 1);
 
 $sqlLaporan = "SELECT p.id_pembayaran, p.jumlah, p.tanggal_upload,
                       COALESCE(ph.nama, a.nama, 'Penghuni') AS nama_penghuni,
@@ -170,7 +174,7 @@ foreach ($laporanTahun as $row) {
 $jenisUnduhan = $_GET['unduh'] ?? '';
 if (in_array($jenisUnduhan, ['bulan', 'tahun'], true)) {
     $dataEkspor = $jenisUnduhan === 'tahun' ? $laporanTahun : $laporanBulan;
-    $periodeEkspor = $jenisUnduhan === 'tahun' ? (string) $tahunDipilih : $bulanDipilih;
+    $periodeEkspor = $jenisUnduhan === 'tahun' ? (string) $tahunSekarang : $bulanDipilih;
     $namaFile = 'laporan-pembayaran-' . $periodeEkspor . '.csv';
     header('Content-Type: text/csv; charset=UTF-8');
     header('Content-Disposition: attachment; filename="' . $namaFile . '"');
@@ -289,7 +293,7 @@ include __DIR__ . '/../includes/header.php';
             <div class="stats-grid report-stats">
                 <article class="stat-card">
                     <span class="stat-number">Rp <?= h(number_format($totalBulan, 0, ',', '.')) ?></span>
-                    <span class="stat-label">Pendapatan diterima · <?= h($bulanDipilih) ?></span>
+                    <span class="stat-label">Pendapatan diterima · <?= h(date('F Y', strtotime($bulanDipilih . '-01'))) ?></span>
                 </article>
                 <article class="stat-card">
                     <span class="stat-number"><?= count($laporanBulan) ?></span>
@@ -336,16 +340,8 @@ include __DIR__ . '/../includes/header.php';
 
             <section class="previous-report-section">
                 <h2 class="section-title">Laporan Tahunan</h2>
-                <form method="get" class="report-filter-form report-year-form">
-                    <label for="tahunLaporan">Pilih tahun</label>
-                    <select id="tahunLaporan" name="tahun">
-                        <?php for ($tahun = $tahunSekarang; $tahun >= $tahunSekarang - 5; $tahun--): ?>
-                            <option value="<?= $tahun ?>" <?= $tahunDipilih === $tahun ? 'selected' : '' ?>><?= $tahun ?></option>
-                        <?php endfor; ?>
-                    </select>
-                    <button type="submit" class="action-button btn-proof">Tampilkan</button>
-                    <a class="action-button btn-approve report-download-link" href="pembayaran.php?unduh=tahun&amp;tahun=<?= $tahunDipilih ?>">Unduh tahunan</a>
-                </form>
+                <p class="item-description">Laporan tahun berjalan: <?= $tahunSekarang ?></p>
+                <a class="action-button btn-approve report-download-link" href="pembayaran.php?unduh=tahun">Unduh laporan tahun <?= $tahunSekarang ?></a>
                 <div class="payment-report-total"><strong>Total pendapatan <?= $tahunDipilih ?></strong><strong>Rp <?= h(number_format($totalTahun, 0, ',', '.')) ?></strong></div>
             </section>
 
