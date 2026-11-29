@@ -56,7 +56,7 @@ if ($sewa) {
     // Pembayaran booking tetap menjadi pembayaran periode pertama setelah pengajuan
     // dikonversi menjadi sewa aktif. Pembayaran berikutnya terhubung langsung ke id_sewa.
     $st = $pdo->prepare(
-        'SELECT id_pembayaran, file_bukti, status_verifikasi
+        'SELECT id_pembayaran, id_pengajuan_sewa, file_bukti, status_verifikasi
            FROM pembayaran
           WHERE (id_sewa = ?
              OR id_pengajuan_sewa = (
@@ -255,7 +255,17 @@ if ($idPenghuni && $page === 'feedback') {
   <?php elseif ($page === 'proof'): ?>
     <h2 class="t">Bukti pembayaran</h2>
     <p class="s"><?= h($bulanIni) ?> - <?= h($labelStatus) ?></p>
-    <div class="proof"><img src="uploads/<?= h(basename($bayar['file_bukti'])) ?>" alt="Bukti pembayaran yang diunggah"></div>
+    <?php
+      // Bukti pembayaran booking tersimpan di calon_penghuni/uploads,
+      // sedangkan pembayaran bulanan penghuni tersimpan di penghuni/uploads.
+      $folderBukti = !empty($bayar['id_pengajuan_sewa'])
+          ? '../calon_penghuni/uploads/'
+          : 'uploads/';
+    ?>
+    <div class="proof">
+      <img src="<?= h($folderBukti . rawurlencode(basename($bayar['file_bukti']))) ?>"
+           alt="Bukti pembayaran yang diunggah">
+    </div>
     <div class="spacer"></div>
     <a class="btn" href="index.php?page=dash">Kembali ke Dashboard</a>
     <?php if ($bayar['status_verifikasi'] === 'menunggu'): ?>
