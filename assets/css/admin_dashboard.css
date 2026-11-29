@@ -2381,3 +2381,9 @@ body.admin-app:has(#pembayaran) #pembayaran .previous-report-total span{font-siz
 @media(min-width:760px){
  body.admin-app:has(#pembayaran) .admin-main{max-width:560px;margin-inline:auto}
 }
+
+
+/* Beri jarak antara header SIMKOS dan tab pembayaran */
+body.admin-app:has(#pembayaran) .admin-main{
+    padding-top:14px;
+}
