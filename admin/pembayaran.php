@@ -351,8 +351,11 @@ include __DIR__ . '/../includes/header.php';
                 <div class="previous-report-list">
                     <?php
                     $bulanSebelumnyaTersediaList = array_reverse($ringkasanBulanan, true);
+                    $jumlahBulanSebelumnya = 0;
                     foreach ($bulanSebelumnyaTersediaList as $bulan => $ringkasan):
-                        if ($bulan === $bulanDipilih) continue;
+                        // Riwayat hanya boleh berisi bulan sebelum periode yang sedang dibuka.
+                        if ($bulan >= $bulanDipilih) continue;
+                        $jumlahBulanSebelumnya++;
                     ?>
                         <a class="previous-report-card" href="pembayaran.php?tab=laporan&amp;bulan=<?= h($bulan) ?>#laporan-pembayaran">
                             <div>
@@ -365,7 +368,7 @@ include __DIR__ . '/../includes/header.php';
                             </div>
                         </a>
                     <?php endforeach; ?>
-                    <?php if (count($ringkasanBulanan) <= 1): ?>
+                    <?php if ($jumlahBulanSebelumnya === 0): ?>
                         <p class="previous-report-empty">Belum ada riwayat pembayaran sebelum bulan ini.</p>
                     <?php endif; ?>
                 </div>
