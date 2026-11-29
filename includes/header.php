@@ -1,4 +1,13 @@
 
+<?php
+$pdoHeader = db();
+$jumlahNotifikasiAdmin = (int) $pdoHeader->query(
+    "SELECT
+        (SELECT COUNT(*) FROM pengajuan_sewa WHERE status = 'menunggu_persetujuan') +
+        (SELECT COUNT(*) FROM pembayaran WHERE status_verifikasi = 'menunggu') +
+        (SELECT COUNT(*) FROM saran_kritik WHERE status = 'belum_dibaca')"
+)->fetchColumn();
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -15,8 +24,9 @@
     <div class="brand">SIMKOS</div>
 
     <div class="admin-header-actions">
-        <a class="admin-notification-button" href="kamar.php?tab=penghuni#pengajuan-masuk" aria-label="Notifikasi pengajuan sewa" title="Notifikasi pengajuan sewa">
+        <a class="admin-notification-button" href="kamar.php?tab=penghuni#pengajuan-masuk" aria-label="Notifikasi admin" title="Notifikasi admin">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m4 7 8 6 8-6"></path></svg>
+            <?php if ($jumlahNotifikasiAdmin > 0): ?><span class="admin-notification-alert" aria-label="<?= $jumlahNotifikasiAdmin ?> notifikasi belum ditangani">!</span><?php endif; ?>
         </a>
     <details class="profile-menu">
         <summary class="profile-button" aria-label="Menu profil">
