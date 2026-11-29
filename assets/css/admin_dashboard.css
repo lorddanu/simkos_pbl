@@ -2387,3 +2387,6 @@ body.admin-app:has(#pembayaran) #pembayaran .previous-report-total span{font-siz
 body.admin-app:has(#pembayaran) .admin-main{
     padding-top:14px;
 }
+
+/* Penanda notifikasi baru pada ikon pesan admin. */
+.admin-header-actions{display:flex;align-items:center;gap:14px}.admin-notification-button{position:relative}.admin-notification-alert{position:absolute;top:-7px;right:-8px;width:17px;height:17px;display:grid;place-items:center;border:2px solid var(--purple);border-radius:50%;background:#e53935;color:#fff;font-size:11px;font-weight:800;line-height:1}
