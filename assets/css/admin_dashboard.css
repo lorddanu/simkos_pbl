@@ -2331,3 +2331,63 @@ body.admin-app {
 .previous-report-total{display:flex;align-items:center;gap:10px}
 .report-year-form{margin-bottom:10px}
 @media(min-width:760px){.report-filter{flex-direction:row;align-items:stretch}.report-filter-form{flex:1}.report-filter>.report-download-link{align-self:end}}
+
+
+/* Pembayaran admin — penyelarasan visual dengan desain referensi */
+.admin-main:has(#pembayaran){padding-top:14px}
+#pembayaran .tabs{display:flex;padding:3px;gap:0;margin:0 0 8px;background:var(--purple-light);border-radius:12px}
+#pembayaran .tab-button{flex:1;min-height:30px;padding:7px 8px;border:0;border-radius:0;background:transparent;color:var(--purple);font-size:11px;font-weight:600}
+#pembayaran .tab-button:first-child{border-radius:9px 0 0 9px}
+#pembayaran .tab-button:last-child{border-radius:0 9px 9px 0}
+#pembayaran .tab-button.active{background:var(--purple);color:#fff}
+#pembayaran .stats-grid{gap:3px;margin-bottom:8px}
+#pembayaran .stat-card{min-height:50px;padding:8px 10px;border-radius:12px}
+#pembayaran .stat-number{font-size:22px;margin-bottom:3px}
+#pembayaran .stat-label{font-size:10px}
+#pembayaran .panel{padding:11px;border-radius:12px;margin-bottom:9px}
+#pembayaran .section-title{font-size:12px;margin-bottom:7px}
+#pembayaran .item-description{font-size:9px}
+#pembayaran .activity-item{font-size:9px;padding:5px 0}
+#pembayaran .payment-list{display:flex;flex-direction:column;gap:8px}
+#pembayaran .admin-record-card{padding:10px;border-radius:12px;background:var(--purple);color:#fff}
+#pembayaran .admin-record-card>div strong{font-size:11px}
+#pembayaran .admin-record-card>div small,#pembayaran .admin-record-card p{font-size:9px}
+#pembayaran .admin-record-card .admin-application-actions{gap:6px}
+#pembayaran .admin-record-card .admin-application-actions button{font-size:9px;padding:7px 5px}
+#pembayaran .month-picker-container{margin:5px 0 8px}
+#pembayaran .month-navigation{display:grid;grid-template-columns:28px 1fr 28px;gap:5px;align-items:center}
+#pembayaran .month-arrow{height:27px;display:grid;place-items:center;border-radius:8px;background:var(--purple);color:#fff;text-decoration:none;font-size:22px;line-height:1}
+#pembayaran .month-arrow.disabled{opacity:.45}
+#pembayaran .month-selector{height:27px;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #a69cf5;border-radius:8px;background:var(--purple-light);color:var(--purple);font-size:10px;font-weight:600}
+#pembayaran .month-direct-picker{display:flex;align-items:end;gap:7px;margin-top:7px}
+#pembayaran .month-direct-picker label{font-size:9px;color:var(--purple);font-weight:600}
+#pembayaran .month-direct-picker input{min-width:0;flex:1;padding:5px;border:1px solid #a69cf5;border-radius:7px;background:#fff;color:var(--purple);font-size:10px}
+#pembayaran .month-direct-picker .action-button{padding:6px 9px;font-size:9px}
+#pembayaran .report-stats .stat-card{min-height:49px}
+#pembayaran .report-stats .stat-number{font-size:16px}
+#pembayaran .report-download{display:flex;width:100%;justify-content:center;align-items:center;min-height:31px;margin:7px 0 5px;border-radius:9px;background:var(--purple);color:#fff;text-decoration:none;font-size:10px}
+#pembayaran .payment-report-panel{padding:9px 11px;border-radius:12px;background:var(--purple);color:#fff}
+#pembayaran .payment-report-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.15)}
+#pembayaran .payment-report-row:last-child{border-bottom:0}
+#pembayaran .payment-report-resident{display:flex;flex-direction:column;gap:2px}
+#pembayaran .payment-report-resident strong{font-size:10px}
+#pembayaran .payment-report-resident small{font-size:8px;opacity:.8}
+#pembayaran .payment-report-detail{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+#pembayaran .payment-status{font-size:9px;font-weight:700}
+#pembayaran .payment-status.paid{color:#a6f36d}
+#pembayaran .payment-report-amount{font-size:9px}
+#pembayaran .payment-report-empty,#pembayaran .previous-report-empty{font-size:10px;color:var(--muted);padding:8px}
+#pembayaran .payment-report-total{display:flex;justify-content:space-between;gap:8px;padding-top:8px;margin-top:5px;border-top:1px solid rgba(255,255,255,.2);font-size:10px}
+#pembayaran .previous-report-section{margin-top:11px}
+#pembayaran .previous-report-section h2{font-size:11px;color:var(--purple);margin:0 0 6px}
+#pembayaran .previous-report-list{display:flex;flex-direction:column;gap:5px}
+#pembayaran .previous-report-card{min-height:40px;padding:7px 9px;border:1px solid #a69cf5;border-radius:9px;background:var(--purple-light);color:var(--purple);text-decoration:none}
+#pembayaran .previous-report-card>div:first-child{display:flex;flex-direction:column;gap:2px}
+#pembayaran .previous-report-card strong{font-size:10px;color:var(--purple)}
+#pembayaran .previous-report-card span{font-size:8px;color:var(--muted)}
+#pembayaran .previous-report-total{display:flex;flex-direction:row;align-items:center;gap:7px;font-size:10px;font-weight:700}
+#pembayaran .previous-report-total strong{white-space:nowrap}
+@media(min-width:760px){
+ #pembayaran .payment-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #pembayaran .month-direct-picker{max-width:320px}
+}
