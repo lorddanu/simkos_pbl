@@ -2311,282 +2311,73 @@ body.admin-app {
 .admin-app .laporan-page .laporan-btn:hover{filter:brightness(.96)}
 
 
-/* Laporan pembayaran: filter periode dan unduhan bulanan/tahunan */
-.report-filter{display:flex;flex-direction:column;gap:10px;margin:12px 0 16px}
-.report-filter-form{display:flex;flex-wrap:wrap;align-items:end;gap:8px;padding:12px;border-radius:12px;background:var(--purple-light)}
-.report-filter-form label{width:100%;font-size:12px;font-weight:700;color:var(--purple-dark)}
-.report-filter-form input,.report-filter-form select{flex:1;min-width:130px;min-height:38px;padding:8px;border:1px solid #a69cf5;border-radius:8px;background:#fff;color:var(--text)}
-.report-filter-form .action-button{min-height:38px;padding:9px 12px;text-decoration:none;text-align:center}
-.report-download-link{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:9px 12px;border-radius:8px;background:var(--green);color:#fff;text-decoration:none;font-size:11px;font-weight:700}
-.report-stats{margin-top:12px}
-.payment-report-panel{margin-top:12px}
-.payment-report-panel .activity-item{color:var(--text);border-bottom:1px solid #e5e1f7}
-.payment-report-panel .item-description{color:var(--muted)}
-.payment-report-total{display:flex;justify-content:space-between;gap:10px;padding-top:12px;margin-top:10px;border-top:1px solid #ddd8f8;font-size:13px}
-.previous-report-section{margin-top:20px}
-.previous-report-card{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;margin-bottom:8px;border:1px solid #ddd8f8;border-radius:12px;background:#f7f6fc;color:var(--text)}
-.previous-report-card>div:first-child{display:flex;flex-direction:column;gap:4px}
-.previous-report-card strong{font-size:12px;color:var(--purple-dark)}
-.previous-report-card span{font-size:10px;color:var(--muted)}
-.previous-report-total{display:flex;align-items:center;gap:10px}
-.report-year-form{margin-bottom:10px}
-@media(min-width:760px){.report-filter{flex-direction:row;align-items:stretch}.report-filter-form{flex:1}.report-filter>.report-download-link{align-self:end}}
 
-
-/* Pembayaran admin — penyelarasan visual dengan desain referensi */
-.admin-main:has(#pembayaran){padding-top:14px}
-#pembayaran .tabs{display:flex;padding:3px;gap:0;margin:0 0 8px;background:var(--purple-light);border-radius:12px}
-#pembayaran .tab-button{flex:1;min-height:30px;padding:7px 8px;border:0;border-radius:0;background:transparent;color:var(--purple);font-size:11px;font-weight:600}
-#pembayaran .tab-button:first-child{border-radius:9px 0 0 9px}
-#pembayaran .tab-button:last-child{border-radius:0 9px 9px 0}
-#pembayaran .tab-button.active{background:var(--purple);color:#fff}
-#pembayaran .stats-grid{gap:3px;margin-bottom:8px}
-#pembayaran .stat-card{min-height:50px;padding:8px 10px;border-radius:12px}
-#pembayaran .stat-number{font-size:22px;margin-bottom:3px}
-#pembayaran .stat-label{font-size:10px}
-#pembayaran .panel{padding:11px;border-radius:12px;margin-bottom:9px}
-#pembayaran .section-title{font-size:12px;margin-bottom:7px}
-#pembayaran .item-description{font-size:9px}
-#pembayaran .activity-item{font-size:9px;padding:5px 0}
-#pembayaran .payment-list{display:flex;flex-direction:column;gap:8px}
-#pembayaran .admin-record-card{padding:10px;border-radius:12px;background:var(--purple);color:#fff}
-#pembayaran .admin-record-card>div strong{font-size:11px}
-#pembayaran .admin-record-card>div small,#pembayaran .admin-record-card p{font-size:9px}
-#pembayaran .admin-record-card .admin-application-actions{gap:6px}
-#pembayaran .admin-record-card .admin-application-actions button{font-size:9px;padding:7px 5px}
-#pembayaran .month-picker-container{margin:5px 0 8px}
-#pembayaran .month-navigation{display:grid;grid-template-columns:28px 1fr 28px;gap:5px;align-items:center}
-#pembayaran .month-arrow{height:27px;display:grid;place-items:center;border-radius:8px;background:var(--purple);color:#fff;text-decoration:none;font-size:22px;line-height:1}
-#pembayaran .month-arrow.disabled{opacity:.45}
-#pembayaran .month-selector{height:27px;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #a69cf5;border-radius:8px;background:var(--purple-light);color:var(--purple);font-size:10px;font-weight:600}
-#pembayaran .month-direct-picker{display:flex;align-items:end;gap:7px;margin-top:7px}
-#pembayaran .month-direct-picker label{font-size:9px;color:var(--purple);font-weight:600}
-#pembayaran .month-direct-picker input{min-width:0;flex:1;padding:5px;border:1px solid #a69cf5;border-radius:7px;background:#fff;color:var(--purple);font-size:10px}
-#pembayaran .month-direct-picker .action-button{padding:6px 9px;font-size:9px}
-#pembayaran .report-stats .stat-card{min-height:49px}
-#pembayaran .report-stats .stat-number{font-size:16px}
-#pembayaran .report-download{display:flex;width:100%;justify-content:center;align-items:center;min-height:31px;margin:7px 0 5px;border-radius:9px;background:var(--purple);color:#fff;text-decoration:none;font-size:10px}
-#pembayaran .payment-report-panel{padding:9px 11px;border-radius:12px;background:var(--purple);color:#fff}
-#pembayaran .payment-report-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.15)}
-#pembayaran .payment-report-row:last-child{border-bottom:0}
-#pembayaran .payment-report-resident{display:flex;flex-direction:column;gap:2px}
-#pembayaran .payment-report-resident strong{font-size:10px}
-#pembayaran .payment-report-resident small{font-size:8px;opacity:.8}
-#pembayaran .payment-report-detail{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
-#pembayaran .payment-status{font-size:9px;font-weight:700}
-#pembayaran .payment-status.paid{color:#a6f36d}
-#pembayaran .payment-report-amount{font-size:9px}
-#pembayaran .payment-report-empty,#pembayaran .previous-report-empty{font-size:10px;color:var(--muted);padding:8px}
-#pembayaran .payment-report-total{display:flex;justify-content:space-between;gap:8px;padding-top:8px;margin-top:5px;border-top:1px solid rgba(255,255,255,.2);font-size:10px}
-#pembayaran .previous-report-section{margin-top:11px}
-#pembayaran .previous-report-section h2{font-size:11px;color:var(--purple);margin:0 0 6px}
-#pembayaran .previous-report-list{display:flex;flex-direction:column;gap:5px}
-#pembayaran .previous-report-card{min-height:40px;padding:7px 9px;border:1px solid #a69cf5;border-radius:9px;background:var(--purple-light);color:var(--purple);text-decoration:none}
-#pembayaran .previous-report-card>div:first-child{display:flex;flex-direction:column;gap:2px}
-#pembayaran .previous-report-card strong{font-size:10px;color:var(--purple)}
-#pembayaran .previous-report-card span{font-size:8px;color:var(--muted)}
-#pembayaran .previous-report-total{display:flex;flex-direction:row;align-items:center;gap:7px;font-size:10px;font-weight:700}
-#pembayaran .previous-report-total strong{white-space:nowrap}
-@media(min-width:760px){
- #pembayaran .payment-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
- #pembayaran .month-direct-picker{max-width:320px}
-}
-
-
-/* ===== Refinement pembayaran: ukuran, hierarki, dan warna mengikuti mockup ===== */
-body.admin-app:has(#pembayaran) .admin-header{
-    min-height:64px;
-    padding:16px 14px 9px;
-    border-radius:0 0 12px 12px;
-    align-items:flex-end;
-}
-body.admin-app:has(#pembayaran) .admin-header .brand{
-    margin-left:0;
-    font-size:24px;
-    line-height:1;
-    letter-spacing:-.6px;
-}
-body.admin-app:has(#pembayaran) .admin-back-button,
-body.admin-app:has(#pembayaran) .admin-notification-button{display:none!important}
-body.admin-app:has(#pembayaran) .admin-header-actions{margin-left:auto}
-body.admin-app:has(#pembayaran) .profile-button{width:30px;height:30px}
-body.admin-app:has(#pembayaran) .profile-button svg{width:28px;height:28px}
-body.admin-app:has(#pembayaran) .admin-main{
-    width:min(100%,560px);
-    padding:9px 14px 92px;
-}
+/* UI pembayaran admin — mengikuti referensi layar mobile */
+body.admin-app:has(#pembayaran) .admin-main{padding-top:0;padding-bottom:96px}
 body.admin-app:has(#pembayaran) #pembayaran .tabs{
-    height:29px;
-    margin:0 0 3px;
-    padding:0;
-    overflow:hidden;
-    border-radius:10px;
-    background:#f0effb;
+ display:flex;gap:0;padding:0;margin:0 0 9px;height:41px;
+ overflow:hidden;border-radius:13px;background:#f0effb
 }
 body.admin-app:has(#pembayaran) #pembayaran .tab-button{
-    height:29px;
-    min-height:29px;
-    padding:0 8px;
-    border-radius:0;
-    font-size:9px;
-    font-weight:500;
+ flex:1;height:41px;min-height:41px;padding:0;border:0;border-radius:0;
+ background:transparent;color:#7165cf;font-size:12px;font-weight:600
 }
-body.admin-app:has(#pembayaran) #pembayaran .tab-button.active{background:#7165cf}
-body.admin-app:has(#pembayaran) #pembayaran .stats-grid{
-    gap:2px;
-    margin:0 0 5px;
-}
+body.admin-app:has(#pembayaran) #pembayaran .tab-button.active{background:#7165cf;color:#fff}
+body.admin-app:has(#pembayaran) #pembayaran .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin:0 0 6px}
 body.admin-app:has(#pembayaran) #pembayaran .stat-card{
-    min-height:49px;
-    padding:7px 10px;
-    border-radius:11px;
-    justify-content:center;
+ min-height:76px;padding:12px 15px;border-radius:15px;background:#7165cf;color:#fff
 }
-body.admin-app:has(#pembayaran) #pembayaran .stat-number{
-    margin:0 0 3px;
-    font-size:21px;
-    line-height:1;
+body.admin-app:has(#pembayaran) #pembayaran .stat-number{font-size:27px;line-height:1.05;margin:0 0 5px;color:#fff}
+body.admin-app:has(#pembayaran) #pembayaran .stat-label{font-size:13px;line-height:1.2;color:#fff;font-weight:600}
+body.admin-app:has(#pembayaran) #pembayaran .month-picker-container{margin:0 0 7px}
+body.admin-app:has(#pembayaran) #pembayaran .month-navigation{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:7px;align-items:center}
+body.admin-app:has(#pembayaran) #pembayaran .month-arrow{
+ height:40px;display:grid;place-items:center;border-radius:12px;background:#7165cf;
+ color:#fff;text-decoration:none;font-size:26px;line-height:1
 }
-body.admin-app:has(#pembayaran) #pembayaran .stat-label{
-    font-size:9px;
-    line-height:1.2;
-    font-weight:600;
+body.admin-app:has(#pembayaran) #pembayaran .month-arrow.disabled{opacity:.45}
+body.admin-app:has(#pembayaran) #pembayaran .month-selector{
+ height:40px;display:flex;align-items:center;justify-content:center;gap:8px;
+ border:1px solid #8d82ed;border-radius:12px;background:#f0effb;color:#7165cf;
+ font-size:13px;font-weight:700
 }
-body.admin-app:has(#pembayaran) #pembayaran .payment-activity-panel{
-    padding:9px 10px;
-    margin:0 0 8px;
-    border-radius:10px;
-    background:#7165cf;
-}
-body.admin-app:has(#pembayaran) #pembayaran .payment-activity-panel .section-title{
-    margin:0 0 4px;
-    font-size:9px;
-    font-weight:600;
-}
-body.admin-app:has(#pembayaran) #pembayaran .payment-activity-panel>.item-description{display:none}
-body.admin-app:has(#pembayaran) #pembayaran .payment-activity-panel .activity-item{
-    gap:5px;
-    padding:3px 0;
-    font-size:8px;
-    line-height:1.2;
-}
-body.admin-app:has(#pembayaran) #pembayaran .payment-activity-panel .activity-item .item-description{
-    margin:1px 0 0;
-    font-size:7px;
-}
-body.admin-app:has(#pembayaran) #pembayaran .payment-activity-panel .status{font-size:7px}
-body.admin-app:has(#pembayaran) #pembayaran .payment-list{
-    display:flex;
-    flex-direction:column;
-    gap:7px;
-}
-body.admin-app:has(#pembayaran) #pembayaran .payment-list .admin-record-card{
-    padding:9px 9px 8px;
-    margin:0;
-    border:0;
-    border-radius:10px;
-    background:#7165cf;
-    color:#fff;
-}
-body.admin-app:has(#pembayaran) #pembayaran .payment-list .admin-record-card>div{
-    align-items:flex-start;
-    margin-bottom:5px;
-}
-body.admin-app:has(#pembayaran) #pembayaran .payment-list .admin-record-card strong{
-    color:#fff;
-    font-size:9px;
-    line-height:1.25;
-}
-body.admin-app:has(#pembayaran) #pembayaran .payment-list .admin-record-card small,
-body.admin-app:has(#pembayaran) #pembayaran .payment-list .admin-record-card p{
-    margin:2px 0;
-    color:#fff;
-    font-size:8px;
-    line-height:1.3;
-}
-body.admin-app:has(#pembayaran) #pembayaran .payment-list .admin-record-card>a{
-    min-height:0;
-    margin:3px 0 5px;
-    color:#fff;
-    font-size:8px;
-}
-body.admin-app:has(#pembayaran) #pembayaran .payment-list .admin-record-card .admin-application-actions{
-    display:grid;
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:5px;
-    margin-top:6px;
-}
-body.admin-app:has(#pembayaran) #pembayaran .payment-list .admin-record-card .admin-application-actions input{
-    grid-column:1/-1;
-    min-height:25px;
-    padding:5px 7px;
-    border:0;
-    border-radius:5px;
-    background:#fff;
-    font-size:8px;
-}
-body.admin-app:has(#pembayaran) #pembayaran .payment-list .admin-record-card .admin-application-actions button{
-    grid-row:auto;
-    grid-column:auto;
-    min-height:22px;
-    padding:4px 5px;
-    border:0;
-    border-radius:5px;
-    font-size:8px;
-    font-weight:500;
-}
-body.admin-app:has(#pembayaran) #pembayaran .payment-list .admin-record-card .btn-primary{background:#8acb4b;color:#fff}
-body.admin-app:has(#pembayaran) #pembayaran .payment-list .admin-record-card .btn-secondary{background:#d76570;color:#fff}
-body.admin-app:has(#pembayaran) #pembayaran .month-picker-container{margin:0 0 5px}
-body.admin-app:has(#pembayaran) #pembayaran .month-navigation{grid-template-columns:26px 1fr 26px;gap:4px}
-body.admin-app:has(#pembayaran) #pembayaran .month-arrow{height:26px;border-radius:8px;font-size:19px}
-body.admin-app:has(#pembayaran) #pembayaran .month-selector{height:26px;border-radius:8px;font-size:9px}
-body.admin-app:has(#pembayaran) #pembayaran .month-direct-picker{margin-top:5px}
-body.admin-app:has(#pembayaran) #pembayaran .report-stats{gap:2px;margin:0 0 5px}
-body.admin-app:has(#pembayaran) #pembayaran .report-stats .stat-card{min-height:49px;padding:7px 10px}
-body.admin-app:has(#pembayaran) #pembayaran .report-stats .stat-number{font-size:15px}
+body.admin-app:has(#pembayaran) #pembayaran .report-stats{margin:0 0 6px}
 body.admin-app:has(#pembayaran) #pembayaran .report-download{
-    min-height:29px;
-    margin:5px 0 4px;
-    border-radius:9px;
-    background:#7165cf;
-    font-size:9px;
-    font-weight:600;
+ display:flex;width:100%;min-height:49px;align-items:center;justify-content:center;
+ margin:0 0 6px;border:0;border-radius:14px;background:#7165cf;color:#fff;
+ text-decoration:none;font-size:14px;font-weight:600
 }
 body.admin-app:has(#pembayaran) #pembayaran .payment-report-panel{
-    padding:8px 10px;
-    margin:0;
-    border-radius:10px;
-    background:#7165cf;
-    color:#fff;
+ padding:10px 15px;margin:0;border:0;border-radius:15px;background:#7165cf;color:#fff
 }
-body.admin-app:has(#pembayaran) #pembayaran .payment-report-row{padding:3px 0}
-body.admin-app:has(#pembayaran) #pembayaran .payment-report-resident strong{font-size:8px}
-body.admin-app:has(#pembayaran) #pembayaran .payment-report-resident small{font-size:7px}
-body.admin-app:has(#pembayaran) #pembayaran .payment-status,
-body.admin-app:has(#pembayaran) #pembayaran .payment-report-amount{font-size:8px}
-body.admin-app:has(#pembayaran) #pembayaran .payment-report-total{
-    padding-top:6px;
-    margin-top:4px;
-    font-size:8px;
+body.admin-app:has(#pembayaran) #pembayaran .payment-report-row{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ min-height:31px;padding:2px 0;border:0
 }
-body.admin-app:has(#pembayaran) #pembayaran .previous-report-section{margin-top:8px}
+body.admin-app:has(#pembayaran) #pembayaran .payment-report-resident{display:flex;flex-direction:column;gap:1px}
+body.admin-app:has(#pembayaran) #pembayaran .payment-report-resident strong{font-size:13px;line-height:1.15;color:#fff;font-weight:500}
+body.admin-app:has(#pembayaran) #pembayaran .payment-report-resident small{font-size:9px;line-height:1.1;color:#fff}
+body.admin-app:has(#pembayaran) #pembayaran .payment-report-detail{display:flex;align-items:flex-end}
+body.admin-app:has(#pembayaran) #pembayaran .payment-status{font-size:11px;font-weight:700}
+body.admin-app:has(#pembayaran) #pembayaran .payment-status.paid{color:#9be34d}
+body.admin-app:has(#pembayaran) #pembayaran .payment-report-amount{display:none}
+body.admin-app:has(#pembayaran) #pembayaran .payment-report-empty{padding:8px 0;color:#fff;font-size:11px}
+body.admin-app:has(#pembayaran) #pembayaran .previous-report-section{margin-top:18px}
 body.admin-app:has(#pembayaran) #pembayaran .previous-report-section h2{
-    margin:0 0 5px;
-    color:#7165cf;
-    font-size:9px;
+ margin:0 0 7px;color:#7165cf;font-size:13px;font-weight:700
 }
-body.admin-app:has(#pembayaran) #pembayaran .previous-report-list{gap:4px}
+body.admin-app:has(#pembayaran) #pembayaran .previous-report-list{display:flex;flex-direction:column;gap:6px}
 body.admin-app:has(#pembayaran) #pembayaran .previous-report-card{
-    min-height:37px;
-    padding:6px 8px;
-    border:1px solid #a69cf5;
-    border-radius:9px;
-    background:#f1effb;
+ display:flex;min-height:51px;align-items:center;justify-content:space-between;gap:10px;
+ padding:8px 12px;border:1px solid #8d82ed;border-radius:14px;background:#f0effb;
+ color:#7165cf;text-decoration:none
 }
-body.admin-app:has(#pembayaran) #pembayaran .previous-report-card strong{font-size:8px}
-body.admin-app:has(#pembayaran) #pembayaran .previous-report-card span{font-size:7px}
-body.admin-app:has(#pembayaran) #pembayaran .previous-report-total{gap:6px;font-size:8px}
+body.admin-app:has(#pembayaran) #pembayaran .previous-report-card>div:first-child{display:flex;flex-direction:column;gap:2px}
+body.admin-app:has(#pembayaran) #pembayaran .previous-report-card strong{font-size:12px;color:#7165cf}
+body.admin-app:has(#pembayaran) #pembayaran .previous-report-card span{font-size:9px;color:#8d82df;font-style:italic}
+body.admin-app:has(#pembayaran) #pembayaran .previous-report-total{display:flex;align-items:center;gap:10px}
+body.admin-app:has(#pembayaran) #pembayaran .previous-report-total strong{font-size:12px;white-space:nowrap}
+body.admin-app:has(#pembayaran) #pembayaran .previous-report-total span{font-size:24px;color:#7165cf;font-style:normal;line-height:1}
 @media(min-width:760px){
-    body.admin-app:has(#pembayaran) .admin-header{padding-left:max(14px,calc((100% - 560px)/2));padding-right:max(14px,calc((100% - 560px)/2))}
+ body.admin-app:has(#pembayaran) .admin-main{max-width:560px;margin-inline:auto}
 }
