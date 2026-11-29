@@ -244,12 +244,19 @@ include __DIR__ . '/../includes/header.php';
             </div>
 
             <!-- AKTIVITAS TERBARU -->
-            <section class="panel">
+            <section class="panel payment-activity-panel">
                 <h2 class="section-title">Aktivitas Terbaru</h2>
-
-                <p class="item-description">
-                    Belum ada aktivitas pembayaran.
-                </p>
+                <p class="item-description">Ringkasan pembayaran yang menunggu verifikasi.</p>
+                <?php if (!$pembayaranMenunggu): ?>
+                    <p class="item-description">Belum ada aktivitas pembayaran.</p>
+                <?php else: ?>
+                    <?php foreach (array_slice($pembayaranMenunggu, 0, 3) as $aktivitas): ?>
+                        <div class="activity-item">
+                            <div><strong><?= h($aktivitas['nama']) ?></strong><span class="item-description"><?= h($aktivitas['tanggal_upload'] ?? '-') ?></span></div>
+                            <span class="status pending">Menunggu verifikasi</span>
+                        </div>
+                    <?php endforeach; ?>
+                <?php endif; ?>
             </section>
 
             <!-- DAFTAR PEMBAYARAN -->
@@ -279,72 +286,98 @@ include __DIR__ . '/../includes/header.php';
 
         <!-- TAB LAPORAN PEMBAYARAN -->
         <div id="laporan-pembayaran" class="payment-tab" hidden>
-
-            <h2 class="section-title">Laporan Pembayaran</h2>
-            <div class="report-filter">
-                <form method="get" class="report-filter-form">
-                    <label for="bulanLaporan">Laporan bulanan</label>
-                    <input type="month" id="bulanLaporan" name="bulan" value="<?= h($bulanDipilih) ?>" max="<?= h(date('Y-m')) ?>">
+            <?php
+                $bulanAwalObj = new DateTimeImmutable($awalBulan);
+                $bulanSebelumnya = $bulanAwalObj->modify('-1 month');
+                $bulanBerikutnya = $bulanAwalObj->modify('+1 month');
+                $bulanSebelumnyaTersedia = $bulanSebelumnya->format('Y') === (string) $tahunSekarang;
+                $bulanBerikutnyaTersedia = $bulanBerikutnya->format('Y-m') <= date('Y-m');
+                $bulanDipilihLabel = date('F Y', strtotime($awalBulan));
+            ?>
+            <div class="month-picker-container">
+                <div class="month-navigation">
+                    <?php if ($bulanSebelumnyaTersedia): ?>
+                        <a class="month-arrow" href="?bulan=<?= h($bulanSebelumnya->format('Y-m')) ?>#laporan-pembayaran" aria-label="Bulan sebelumnya">&#8249;</a>
+                    <?php else: ?>
+                        <span class="month-arrow disabled" aria-disabled="true">&#8249;</span>
+                    <?php endif; ?>
+                    <span class="month-selector"><span aria-hidden="true">▦</span><?= h($bulanDipilihLabel) ?></span>
+                    <?php if ($bulanBerikutnyaTersedia): ?>
+                        <a class="month-arrow" href="?bulan=<?= h($bulanBerikutnya->format('Y-m')) ?>#laporan-pembayaran" aria-label="Bulan berikutnya">&#8250;</a>
+                    <?php else: ?>
+                        <span class="month-arrow disabled" aria-disabled="true">&#8250;</span>
+                    <?php endif; ?>
+                </div>
+                <form method="get" class="month-direct-picker">
+                    <label for="bulanLaporan">Pilih bulan</label>
+                    <input type="month" id="bulanLaporan" name="bulan" value="<?= h($bulanDipilih) ?>" min="<?= $tahunSekarang ?>-01" max="<?= h(date('Y-m')) ?>">
                     <button type="submit" class="action-button btn-proof">Tampilkan</button>
                 </form>
-                <a class="action-button btn-approve report-download-link" href="pembayaran.php?unduh=bulan&amp;bulan=<?= h($bulanDipilih) ?>">Unduh bulan ini</a>
             </div>
 
             <div class="stats-grid report-stats">
                 <article class="stat-card">
-                    <span class="stat-number">Rp <?= h(number_format($totalBulan, 0, ',', '.')) ?></span>
-                    <span class="stat-label">Pendapatan diterima · <?= h(date('F Y', strtotime($bulanDipilih . '-01'))) ?></span>
+                    <span class="stat-number"><?= h(number_format($totalBulan / 1000000, 2, ',', '.')) ?>jt</span>
+                    <span class="stat-label">Pendapatan diterima</span>
                 </article>
                 <article class="stat-card">
                     <span class="stat-number"><?= count($laporanBulan) ?></span>
-                    <span class="stat-label">Pembayaran diterima</span>
+                    <span class="stat-label">Lunas</span>
                 </article>
             </div>
 
-            <section class="panel payment-report-panel">
-                <h2 class="section-title">Riwayat Pembayaran Bulan Ini</h2>
-                <?php if (!$laporanBulan): ?>
-                    <p class="item-description">Belum ada pembayaran diterima pada periode ini.</p>
-                <?php else: ?>
-                    <?php foreach ($laporanBulan as $row): ?>
-                        <article class="activity-item">
-                            <div>
-                                <strong><?= h($row['nama_penghuni']) ?> · <?= h($row['nomor_kamar'] ?? 'Kamar -') ?></strong>
-                                <span class="item-description"><?= h(date('d-m-Y', strtotime($row['tanggal_upload']))) ?> · Rp <?= h(number_format((float) $row['jumlah'], 0, ',', '.')) ?></span>
-                            </div>
-                            <span class="status paid">Diterima</span>
-                        </article>
-                    <?php endforeach; ?>
-                <?php endif; ?>
-                <div class="payment-report-total"><strong>Total</strong><strong>Rp <?= h(number_format($totalBulan, 0, ',', '.')) ?></strong></div>
-            </section>
+            <a id="downloadReport" class="action-button report-download" href="pembayaran.php?unduh=bulan&amp;bulan=<?= h($bulanDipilih) ?>">Unduh Laporan</a>
 
-            <section class="previous-report-section">
-                <h2 class="section-title">Laporan Bulan Sebelumnya</h2>
-                <?php if (!$ringkasanBulanan): ?>
-                    <p class="item-description">Belum ada riwayat pembayaran pada tahun ini.</p>
-                <?php else: ?>
-                    <?php foreach (array_reverse($ringkasanBulanan, true) as $bulan => $ringkasan): ?>
-                        <?php if ($bulan !== $bulanDipilih): ?>
-                            <article class="previous-report-card">
-                                <div><strong><?= h(date('F Y', strtotime($bulan . '-01'))) ?></strong><span><?= (int) $ringkasan['jumlah'] ?> pembayaran</span></div>
-                                <div class="previous-report-total">
-                                    <strong>Rp <?= h(number_format($ringkasan['total'], 0, ',', '.')) ?></strong>
-                                    <a href="pembayaran.php?unduh=bulan&amp;bulan=<?= h($bulan) ?>" class="report-download-link">Unduh</a>
+            <section class="payment-report-panel">
+                <div class="payment-report-list">
+                    <?php if (!$laporanBulan): ?>
+                        <p class="payment-report-empty">Belum ada data pembayaran pada <?= h($bulanDipilihLabel) ?>.</p>
+                    <?php else: ?>
+                        <?php foreach ($laporanBulan as $row): ?>
+                            <article class="payment-report-row">
+                                <div class="payment-report-resident">
+                                    <strong><?= h($row['nama_penghuni']) ?></strong>
+                                    <small><?= h($row['nomor_kamar'] ?? 'Kamar -') ?></small>
+                                </div>
+                                <div class="payment-report-detail">
+                                    <span class="payment-status paid">Lunas</span>
+                                    <span class="payment-report-amount">Rp <?= h(number_format((float) $row['jumlah'], 0, ',', '.')) ?></span>
                                 </div>
                             </article>
-                        <?php endif; ?>
-                    <?php endforeach; ?>
-                <?php endif; ?>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </div>
+                <div class="payment-report-total">
+                    <strong>Total Pendapatan</strong>
+                    <strong>Rp <?= h(number_format($totalBulan, 0, ',', '.')) ?></strong>
+                </div>
             </section>
 
             <section class="previous-report-section">
-                <h2 class="section-title">Laporan Tahunan</h2>
-                <p class="item-description">Laporan tahun berjalan: <?= $tahunSekarang ?></p>
-                <a class="action-button btn-approve report-download-link" href="pembayaran.php?unduh=tahun">Unduh laporan tahun <?= $tahunSekarang ?></a>
-                <div class="payment-report-total"><strong>Total pendapatan <?= $tahunDipilih ?></strong><strong>Rp <?= h(number_format($totalTahun, 0, ',', '.')) ?></strong></div>
+                <h2>Laporan Bulan Sebelumnya</h2>
+                <div class="previous-report-list">
+                    <?php
+                    $bulanSebelumnyaTersediaList = array_reverse($ringkasanBulanan, true);
+                    foreach ($bulanSebelumnyaTersediaList as $bulan => $ringkasan):
+                        if ($bulan === $bulanDipilih) continue;
+                    ?>
+                        <a class="previous-report-card" href="pembayaran.php?bulan=<?= h($bulan) ?>#laporan-pembayaran">
+                            <div>
+                                <strong><?= h(date('F Y', strtotime($bulan . '-01'))) ?></strong>
+                                <span><?= (int) $ringkasan['jumlah'] ?> pembayaran lunas</span>
+                            </div>
+                            <div class="previous-report-total">
+                                <strong>Rp <?= h(number_format($ringkasan['total'], 0, ',', '.')) ?></strong>
+                                <span aria-hidden="true">&#8250;</span>
+                            </div>
+                        </a>
+                    <?php endforeach; ?>
+                    <?php if (count($ringkasanBulanan) <= 1): ?>
+                        <p class="previous-report-empty">Belum ada riwayat pembayaran sebelum bulan ini.</p>
+                    <?php endif; ?>
+                </div>
             </section>
-
+        </div>
         </div>
 
     </section>
