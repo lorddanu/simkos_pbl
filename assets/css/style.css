@@ -120,3 +120,6 @@ body.auth.recovery-auth{width:min(100%,390px);min-height:100vh;min-height:100dvh
 .feedback-history-meta{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .feedback-history-meta small{font-size:9px}
 .feedback-empty{padding:12px;border:1px solid #a69df0;border-radius:10px;background:#f5f3ff}
+
+/* Tanda seru merah untuk notifikasi penghuni. */
+.notification-button{position:relative}.notification-alert{position:absolute;top:-2px;right:-5px;width:16px;height:16px;display:grid;place-items:center;border:2px solid var(--p);border-radius:50%;background:#e53935;color:#fff;font:800 10px/1 Poppins,sans-serif}
