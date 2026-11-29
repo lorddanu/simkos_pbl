@@ -53,12 +53,19 @@ if ($sewa) {
 }
 $bayar = null;
 if ($sewa) {
+    // Pembayaran booking tetap menjadi pembayaran periode pertama setelah pengajuan
+    // dikonversi menjadi sewa aktif. Pembayaran berikutnya terhubung langsung ke id_sewa.
     $st = $pdo->prepare(
         'SELECT id_pembayaran, file_bukti, status_verifikasi
-           FROM pembayaran WHERE id_sewa = ? AND periode = ?
+           FROM pembayaran
+          WHERE (id_sewa = ?
+             OR id_pengajuan_sewa = (
+                 SELECT id_pengajuan FROM sewa WHERE id_sewa = ?
+             ))
+            AND periode = ?
           ORDER BY id_pembayaran DESC LIMIT 1'
     );
-    $st->execute([$sewa['id_sewa'], $periode]);
+    $st->execute([$sewa['id_sewa'], $sewa['id_sewa'], $periode]);
     $bayar = $st->fetch() ?: null;
 }
 $sudahUnggah = $bayar && $bayar['status_verifikasi'] !== 'ditolak'; // ditolak -> boleh unggah ulang
