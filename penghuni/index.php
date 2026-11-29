@@ -4,7 +4,6 @@ require __DIR__ . '/../database/helpers.php';
 $user = require_login();
 if ($user['role'] !== 'penghuni') { header('Location: ../index.php'); exit; }
 
-const HARI_JATUH_TEMPO = 15; // tagihan jatuh tempo tanggal 15 tiap bulan (sesuaikan)
 const BULAN = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli',
                'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
@@ -21,7 +20,7 @@ $idPenghuni = $user['id_penghuni'] ? (int) $user['id_penghuni'] : null;
 $sewa = null;
 if ($idPenghuni) {
     $st = $pdo->prepare(
-        'SELECT s.id_sewa, k.nomor_kamar, k.harga_bulanan
+        'SELECT s.id_sewa, s.tanggal_mulai, k.nomor_kamar, k.harga_bulanan
            FROM sewa s JOIN kamar k ON k.id_kamar = s.id_kamar
           WHERE s.id_penghuni = ?
             AND (s.tanggal_selesai IS NULL OR s.tanggal_selesai >= CURRENT_DATE)
@@ -34,7 +33,23 @@ if ($idPenghuni) {
 // ---------- Data: pembayaran bulan ini ----------
 $periode = date('Y-m');
 $bulanIni = BULAN[(int) date('n')] . ' ' . date('Y');
-$jatuhTempo = HARI_JATUH_TEMPO . ' ' . substr(BULAN[(int) date('n')], 0, 3) . ' ' . date('Y');
+$jatuhTempo = '';
+if ($sewa) {
+    // Tanggal jatuh tempo mengikuti tanggal mulai sewa.
+    // Jika tanggal mulai 29-31 dan bulan berjalan lebih pendek, gunakan hari terakhir bulan itu.
+    $tanggalMulai = new DateTimeImmutable($sewa['tanggal_mulai']);
+    $tanggalBulanIni = new DateTimeImmutable(date('Y-m-01'));
+    $hariMulai = (int) $tanggalMulai->format('j');
+    $hariTerakhirBulanIni = (int) $tanggalBulanIni->format('t');
+    $tanggalTempo = $tanggalBulanIni->setDate(
+        (int) $tanggalBulanIni->format('Y'),
+        (int) $tanggalBulanIni->format('n'),
+        min($hariMulai, $hariTerakhirBulanIni)
+    );
+    $jatuhTempo = $tanggalTempo->format('j') . ' ' .
+        substr(BULAN[(int) $tanggalTempo->format('n')], 0, 3) . ' ' .
+        $tanggalTempo->format('Y');
+}
 $bayar = null;
 if ($sewa) {
     $st = $pdo->prepare(
