@@ -196,6 +196,8 @@ if (in_array($jenisUnduhan, ['bulan', 'tahun'], true)) {
     exit;
 }
 
+$tabAktif = ($_GET['tab'] ?? '') === 'laporan' ? 'laporan-pembayaran' : 'verifikasi';
+
 $halamanAktif = 'pembayaran';
 
 include __DIR__ . '/../includes/header.php';
@@ -209,7 +211,7 @@ include __DIR__ . '/../includes/header.php';
         <!-- NAVIGASI TAB -->
         <div class="tabs">
             <button
-                class="tab-button active"
+                class="tab-button <?= $tabAktif === 'verifikasi' ? 'active' : '' ?>"
                 type="button"
                 data-tab="verifikasi"
             >
@@ -217,7 +219,7 @@ include __DIR__ . '/../includes/header.php';
             </button>
 
             <button
-                class="tab-button"
+                class="tab-button <?= $tabAktif === 'laporan-pembayaran' ? 'active' : '' ?>"
                 type="button"
                 data-tab="laporan-pembayaran"
             >
@@ -226,7 +228,7 @@ include __DIR__ . '/../includes/header.php';
         </div>
 
         <!-- TAB VERIFIKASI -->
-        <div id="verifikasi" class="payment-tab">
+        <div id="verifikasi" class="payment-tab" <?= $tabAktif !== 'verifikasi' ? 'hidden' : '' ?>>
 
             <!-- STATISTIK VERIFIKASI -->
             <div class="stats-grid">
@@ -285,7 +287,7 @@ include __DIR__ . '/../includes/header.php';
         </div>
 
         <!-- TAB LAPORAN PEMBAYARAN -->
-        <div id="laporan-pembayaran" class="payment-tab" hidden>
+        <div id="laporan-pembayaran" class="payment-tab" <?= $tabAktif !== 'laporan-pembayaran' ? 'hidden' : '' ?>>
             <?php
                 $bulanAwalObj = new DateTimeImmutable($awalBulan);
                 $bulanSebelumnya = $bulanAwalObj->modify('-1 month');
@@ -297,13 +299,13 @@ include __DIR__ . '/../includes/header.php';
             <div class="month-picker-container">
                 <div class="month-navigation">
                     <?php if ($bulanSebelumnyaTersedia): ?>
-                        <a class="month-arrow" href="?bulan=<?= h($bulanSebelumnya->format('Y-m')) ?>#laporan-pembayaran" aria-label="Bulan sebelumnya">&#8249;</a>
+                        <a class="month-arrow" href="?tab=laporan&amp;bulan=<?= h($bulanSebelumnya->format('Y-m')) ?>#laporan-pembayaran" aria-label="Bulan sebelumnya">&#8249;</a>
                     <?php else: ?>
                         <span class="month-arrow disabled" aria-disabled="true">&#8249;</span>
                     <?php endif; ?>
                     <span class="month-selector"><span aria-hidden="true">▦</span><?= h($bulanDipilihLabel) ?></span>
                     <?php if ($bulanBerikutnyaTersedia): ?>
-                        <a class="month-arrow" href="?bulan=<?= h($bulanBerikutnya->format('Y-m')) ?>#laporan-pembayaran" aria-label="Bulan berikutnya">&#8250;</a>
+                        <a class="month-arrow" href="?tab=laporan&amp;bulan=<?= h($bulanBerikutnya->format('Y-m')) ?>#laporan-pembayaran" aria-label="Bulan berikutnya">&#8250;</a>
                     <?php else: ?>
                         <span class="month-arrow disabled" aria-disabled="true">&#8250;</span>
                     <?php endif; ?>
@@ -321,7 +323,7 @@ include __DIR__ . '/../includes/header.php';
                 </article>
             </div>
 
-            <a id="downloadReport" class="action-button report-download" href="pembayaran.php?unduh=bulan&amp;bulan=<?= h($bulanDipilih) ?>">Unduh Laporan</a>
+            <a id="downloadReport" class="action-button report-download" href="pembayaran.php?tab=laporan&amp;unduh=bulan&amp;bulan=<?= h($bulanDipilih) ?>">Unduh Laporan</a>
 
             <section class="payment-report-panel">
                 <div class="payment-report-list">
@@ -352,7 +354,7 @@ include __DIR__ . '/../includes/header.php';
                     foreach ($bulanSebelumnyaTersediaList as $bulan => $ringkasan):
                         if ($bulan === $bulanDipilih) continue;
                     ?>
-                        <a class="previous-report-card" href="pembayaran.php?bulan=<?= h($bulan) ?>#laporan-pembayaran">
+                        <a class="previous-report-card" href="pembayaran.php?tab=laporan&amp;bulan=<?= h($bulan) ?>#laporan-pembayaran">
                             <div>
                                 <strong><?= h(date('F Y', strtotime($bulan . '-01'))) ?></strong>
                                 <span><?= (int) $ringkasan['jumlah'] ?> kamar lunas</span>
