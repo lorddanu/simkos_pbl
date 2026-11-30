@@ -19,6 +19,7 @@ html:has(.calon-body){background:#eeebf6}
 .calon-main.dashboard-page{padding:clamp(90px,18vh,150px) 24px 24px;justify-content:flex-start}
 .calon-main.browse{justify-content:flex-start;overflow-y:auto;padding-top:22px;padding-bottom:22px}
 .calon-main.detail-page{gap:0;padding:0;overflow-y:auto;justify-content:flex-start}
+.calon-main.detail-page .room-detail,.calon-main.detail-page .bottom-action{flex:none}
 .calon-main.form-page{justify-content:flex-start;padding-top:14px}
 .calon-main.payment-upload-page{justify-content:flex-start;padding:12px 18px 0}
 .calon-card{text-align:center;padding:32px 24px 24px;border-radius:16px}
