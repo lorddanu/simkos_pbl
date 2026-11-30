@@ -3,6 +3,7 @@
 --
 --   penghuni@simkos.test / penghuni123   -> penghuni terdaftar (Kamar A, ada sewa aktif)
 --   calon@simkos.test    / penghuni123   -> penghuni belum terdaftar (tanpa sewa)
+--   admin@simkos.test    / penghuni123   -> administrator
 
 DO $demo$
 DECLARE
@@ -40,3 +41,18 @@ BEGIN
     END IF;
 END
 $demo$;
+
+-- Akun admin tidak memerlukan relasi ke tabel penghuni.
+INSERT INTO akun (id_penghuni, nama, email, password_hash, role)
+VALUES (
+    NULL,
+    'Admin Demo',
+    'admin@simkos.test',
+    '$2y$10$zKIh/c/CNuW23Qz3xqAfnuB1mfbjh9TF9GLaAE7j6U6e4CvOUx6B2',
+    'admin'
+)
+ON CONFLICT (email) DO UPDATE
+   SET id_penghuni = NULL,
+       nama = EXCLUDED.nama,
+       password_hash = EXCLUDED.password_hash,
+       role = EXCLUDED.role;

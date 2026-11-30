@@ -122,6 +122,7 @@ Akun demo yang dicantumkan di `sql/akun_demo.sql`:
 
 | Akun | Kata sandi demo | Hasil login |
 | --- | --- | --- |
+| `admin@simkos.test` | `penghuni123` | Administrator; diarahkan ke dashboard admin. |
 | `penghuni@simkos.test` | `penghuni123` | Penghuni dengan sewa aktif (Kamar A). |
 | `calon@simkos.test` | `penghuni123` | Calon penghuni tanpa sewa aktif; dapat melihat kamar B, C, dan D. |
 

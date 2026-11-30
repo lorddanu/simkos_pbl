@@ -167,3 +167,37 @@ html:has(.calon-body){background:#eeebf6}
 .payment-deadline .payment-deadline-message{margin-top:3px;color:#a52f42;font-weight:600}
 .payment-deadline.is-expired{border-color:#e2a2a9;background:#fff0f1}
 .notification-approved .payment-deadline{margin:12px 0 0;text-align:left}
+
+/* Ruang kerja calon penghuni melebar pada desktop; aturan mobile tetap berlaku di bawah 768px. */
+@media (min-width: 768px) {
+  html:has(.calon-body) { background:#f5f4fb; }
+  .calon-body { width:100%; max-width:none; min-height:100vh; margin:0; padding:0; background:#fff; }
+  .calon-body .phone { width:100%; max-width:none; height:auto; min-height:100vh; max-height:none; margin:0; border-radius:0; box-shadow:none; }
+  .calon-header { height:90px; min-height:90px; padding:0 clamp(32px, 5vw, 72px); border-radius:0 0 22px 22px; }
+  .calon-header h1 { font-size:32px; }
+  .calon-main { width:min(100%, 1060px); min-height:calc(100vh - 165px); margin:0 auto; padding:40px 32px 36px; justify-content:flex-start; gap:20px; }
+  .calon-main.dashboard-page { padding:clamp(48px, 9vh, 100px) 32px 36px; }
+  .calon-main.browse { padding:36px 32px; }
+  .calon-main.detail-page { padding:0; }
+  .calon-card { width:min(100%, 760px); margin:0 auto; padding:42px; }
+  .calon-card h2 { font-size:22px; }
+  .calon-card p { font-size:15px; }
+  .kamar-card { width:auto; }
+  .calon-main.browse:has(.kamar-card) { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-content:start; }
+  .calon-main.browse:has(.kamar-card) > h2,
+  .calon-main.browse:has(.kamar-card) > p { grid-column:1/-1; }
+  .room-photo-placeholder { height:220px; }
+  .room-detail { width:100%; display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); align-items:stretch; }
+  .room-detail .detail-photo-placeholder { height:100%; min-height:460px; }
+  .detail-content { padding:36px; }
+  .detail-page .bottom-action { grid-column:1/-1; width:min(100%,520px); margin:0 auto; padding:20px 24px 32px; }
+  .apply-card,.upload-form { width:min(100%, 760px); margin:0 auto; }
+  .confirm,.payment-receipt { width:min(100%, 760px); margin:0 auto; padding-top:36px; }
+  .confirm-info,.payment-receipt-info { font-size:14px; padding:20px; }
+  .confirm-actions,.notification-actions { flex-direction:row; justify-content:center; }
+  .confirm-actions .btn,.notification-actions .btn { max-width:300px; }
+  .notification-screen,.method-screen,.complaint-form { width:min(100%,760px); margin:0 auto; }
+  .calon-nav { width:100%; margin:0; padding:12px 20px 16px; border-radius:18px 18px 0 0; }
+  .calon-nav a { font-size:13px; }
+  .calon-nav a svg { width:24px; height:24px; }
+}

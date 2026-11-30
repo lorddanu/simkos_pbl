@@ -6,7 +6,7 @@ function getConnection(): PDO
     $port     = '5432';
     $dbname   = 'simkos';
     $user     = 'postgres';
-    $password = 'admin123';
+    $password = '0000';
 
     try {
         $dsn = "pgsql:host={$host};port={$port};dbname={$dbname}";
