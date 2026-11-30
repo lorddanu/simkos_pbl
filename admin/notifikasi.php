@@ -72,8 +72,7 @@ include __DIR__ . '/../includes/header.php';
 <main class="admin-main notifikasi-page">
     <div class="notifikasi-heading">
         <div>
-            <h1>✨ Perlu ditangani <span><?= $jumlahSemuaNotifikasi ?></span></h1>
-            <p>Daftar pengajuan, pembayaran, dan masukan yang membutuhkan perhatian admin.</p>
+            <h1>Perlu ditangani <span><?= $jumlahSemuaNotifikasi ?></span></h1>
         </div>
         <a href="#daftar-notifikasi">Lihat semua ↓</a>
     </div>
@@ -84,7 +83,7 @@ include __DIR__ . '/../includes/header.php';
 
     <section class="notifikasi-panel" id="daftar-notifikasi">
         <?php if ($jumlahSemuaNotifikasi === 0): ?>
-            <div class="notifikasi-empty">✨ Tidak ada notifikasi yang perlu ditangani.</div>
+            <div class="notifikasi-empty">Tidak ada notifikasi yang perlu ditangani.</div>
         <?php endif; ?>
 
         <?php foreach ($pengajuan as $item): ?>
