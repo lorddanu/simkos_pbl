@@ -24,7 +24,7 @@ $jumlahNotifikasiAdmin = (int) $pdoHeader->query(
     <div class="brand">SIMKOS</div>
 
     <div class="admin-header-actions">
-        <a class="admin-notification-button" href="saran_kritik.php" aria-label="Notifikasi admin" title="Notifikasi admin">
+        <a class="admin-notification-button" href="notifikasi.php" aria-label="Notifikasi admin" title="Notifikasi admin">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m4 7 8 6 8-6"></path></svg>
             <?php if ($jumlahNotifikasiAdmin > 0): ?><span class="admin-notification-alert" aria-label="<?= $jumlahNotifikasiAdmin ?> notifikasi belum ditangani">!</span><?php endif; ?>
         </a>
