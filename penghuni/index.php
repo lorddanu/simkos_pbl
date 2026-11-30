@@ -56,7 +56,7 @@ if ($sewa) {
     // Pembayaran booking tetap menjadi pembayaran periode pertama setelah pengajuan
     // dikonversi menjadi sewa aktif. Pembayaran berikutnya terhubung langsung ke id_sewa.
     $st = $pdo->prepare(
-        'SELECT id_pembayaran, id_pengajuan_sewa, file_bukti, status_verifikasi, notifikasi_dibaca
+        'SELECT id_pembayaran, id_pengajuan_sewa, file_bukti, status_verifikasi, notifikasi_dibaca, periode, periode_sampai, jumlah_bulan
            FROM pembayaran
           WHERE (id_sewa = ?
              OR id_pengajuan_sewa = (
