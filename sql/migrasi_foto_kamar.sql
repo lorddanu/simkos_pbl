@@ -1,5 +1,6 @@
--- Jalankan satu kali melalui pgAdmin pada database SIMKOS.
--- Menambahkan kolom deskripsi dan foto tanpa menghapus data kamar lama.
+-- Tambahkan deskripsi dan foto kamar tanpa menghapus data lama.
+-- Aman dijalankan berulang pada database SIMKOS.
+
 ALTER TABLE kamar
     ADD COLUMN IF NOT EXISTS deskripsi TEXT,
     ADD COLUMN IF NOT EXISTS foto_kamar VARCHAR(255);
