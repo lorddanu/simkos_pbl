@@ -76,8 +76,16 @@ $tampilkanPengingat = $sewa
 $statusLabel = ['menunggu' => ['Menunggu verifikasi', 'wait'], 'diterima' => ['Lunas', 'ok'], 'ditolak' => ['Ditolak, unggah ulang', 'no']];
 [$labelStatus, $kelasStatus] = $bayar ? $statusLabel[$bayar['status_verifikasi']] : ['Belum dibayar', ''];
 
-// Saat penghuni membuka area notifikasi (dashboard/feedback), tandai pembaruan yang sudah dilihat.
-if ($idPenghuni && in_array($_GET['page'] ?? 'dash', ['dash', 'feedback'], true)) {
+// Halaman notifikasi ditentukan sebelum proses penandaan sudah dibaca.
+$page = $_GET['page'] ?? 'dash';
+if (!in_array($page, ['dash', 'upload', 'proof', 'feedback', 'sent', 'notifications'], true)) $page = 'dash';
+if (!$sewa && in_array($page, ['upload', 'proof'], true)) $page = 'dash';
+if (!$idPenghuni && in_array($page, ['feedback', 'sent', 'notifications'], true)) $page = 'dash';
+if ($page === 'upload' && $sudahUnggah) $page = 'proof';
+if ($page === 'proof' && !$sudahUnggah) $page = 'upload';
+
+// Tandai notifikasi telah dibaca hanya setelah penghuni membuka halaman notifikasi.
+if ($idPenghuni && $page === 'notifications') {
     $pdo->prepare("UPDATE pembayaran SET notifikasi_dibaca = TRUE
                     WHERE status_verifikasi IN ('diterima', 'ditolak')
                       AND (id_sewa IN (SELECT id_sewa FROM sewa WHERE id_penghuni = ?)
@@ -86,11 +94,9 @@ if ($idPenghuni && in_array($_GET['page'] ?? 'dash', ['dash', 'feedback'], true)
     $pdo->prepare("UPDATE pengajuan_sewa SET notifikasi_dibaca = TRUE
                     WHERE id_penghuni = ? AND notifikasi_dibaca = FALSE")
         ->execute([$idPenghuni]);
-    if (($_GET['page'] ?? '') === 'feedback') {
-        $pdo->prepare("UPDATE saran_kritik SET notifikasi_dibaca = TRUE
-                        WHERE id_penghuni = ? AND notifikasi_dibaca = FALSE")
-            ->execute([$idPenghuni]);
-    }
+    $pdo->prepare("UPDATE saran_kritik SET notifikasi_dibaca = TRUE
+                    WHERE id_penghuni = ? AND notifikasi_dibaca = FALSE")
+        ->execute([$idPenghuni]);
 }
 $jumlahNotifikasiPenghuni = 0;
 if ($idPenghuni) {
@@ -168,15 +174,63 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     go('dash');
 }
 
-// ---------- Tentukan halaman (GET) ----------
-$page = $_GET['page'] ?? 'dash';
-if (!in_array($page, ['dash', 'upload', 'proof', 'feedback', 'sent'], true)) $page = 'dash';
-if (!$sewa && in_array($page, ['upload', 'proof'], true)) $page = 'dash';
-if (!$idPenghuni && in_array($page, ['feedback', 'sent'], true)) $page = 'dash';
-if ($page === 'upload' && $sudahUnggah) $page = 'proof';
-if ($page === 'proof' && !$sudahUnggah) $page = 'upload';
+// ---------- Halaman telah ditentukan sebelum proses penandaan notifikasi ----------
+$navAktif = match ($page) { 'upload', 'proof' => 'pay', 'sent', 'feedback' => 'feedback', 'notifications' => 'notifications', default => 'dash' };
+$daftarNotifikasi = [];
+if ($idPenghuni && $page === 'notifications') {
+    $st = $pdo->prepare("SELECT id_pengajuan, status, notifikasi_dibaca
+                           FROM pengajuan_sewa
+                          WHERE id_penghuni = ?
+                            AND status <> 'menunggu_persetujuan'
+                          ORDER BY id_pengajuan DESC");
+    $st->execute([$idPenghuni]);
+    foreach ($st->fetchAll() as $item) {
+        $status = str_replace('_', ' ', $item['status']);
+        $daftarNotifikasi[] = [
+            'ikon' => '📄', 'judul' => 'Status pengajuan sewa',
+            'isi' => 'Pengajuan sewa kamu sekarang: ' . ucfirst($status) . '.',
+            'waktu' => '', 'kelas' => 'application'
+        ];
+    }
 
-$navAktif = match ($page) { 'upload', 'proof' => 'pay', 'sent', 'feedback' => 'feedback', default => 'dash' };
+    $st = $pdo->prepare("SELECT id_pembayaran, periode, status_verifikasi
+                           FROM pembayaran
+                          WHERE status_verifikasi IN ('diterima', 'ditolak')
+                            AND (id_sewa IN (SELECT id_sewa FROM sewa WHERE id_penghuni = ?)
+                                 OR id_pengajuan_sewa IN (SELECT id_pengajuan FROM pengajuan_sewa WHERE id_penghuni = ?))
+                          ORDER BY id_pembayaran DESC");
+    $st->execute([$idPenghuni, $idPenghuni]);
+    foreach ($st->fetchAll() as $item) {
+        $diterima = $item['status_verifikasi'] === 'diterima';
+        $daftarNotifikasi[] = [
+            'ikon' => $diterima ? '💳' : '⚠️',
+            'judul' => $diterima ? 'Pembayaran diterima' : 'Pembayaran ditolak',
+            'isi' => 'Verifikasi pembayaran periode ' . h($item['periode']) . ($diterima ? ' telah disetujui.' : ' ditolak. Silakan periksa dan unggah ulang bukti.'),
+            'waktu' => '', 'kelas' => $diterima ? 'success' : 'warning'
+        ];
+    }
+
+    $st = $pdo->prepare("SELECT judul, kategori, status, tanggal_kirim
+                           FROM saran_kritik
+                          WHERE id_penghuni = ?
+                            AND status IN ('diproses', 'selesai')
+                          ORDER BY tanggal_kirim DESC, id_saran DESC");
+    $st->execute([$idPenghuni]);
+    foreach ($st->fetchAll() as $item) {
+        $daftarNotifikasi[] = [
+            'ikon' => '💬', 'judul' => 'Pembaruan saran dan kritik',
+            'isi' => h($item['kategori'] ?: $item['judul']) . ' — status: ' . ucfirst($item['status']) . '.',
+            'waktu' => date('d-m-Y H:i', strtotime($item['tanggal_kirim'])), 'kelas' => 'feedback'
+        ];
+    }
+    if ($tampilkanPengingat) {
+        array_unshift($daftarNotifikasi, [
+            'ikon' => '⏰', 'judul' => 'Pengingat pembayaran',
+            'isi' => 'Pembayaran ' . $bulanIni . ' jatuh tempo ' . $jatuhTempo . '.',
+            'waktu' => '', 'kelas' => 'warning'
+        ]);
+    }
+}
 $riwayatSaran = [];
 if ($idPenghuni && $page === 'feedback') {
     $st = $pdo->prepare(
@@ -204,7 +258,7 @@ if ($idPenghuni && $page === 'feedback') {
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="m13 8-4 4 4 4"></path></svg>
     </a>
     <h1>SIMKOS</h1>
-    <a class="notification-button" href="index.php?page=dash#notifikasi" aria-label="Notifikasi" title="Notifikasi">
+    <a class="notification-button" href="index.php?page=notifications" aria-label="Notifikasi" title="Notifikasi">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m4 7 8 6 8-6"></path></svg>
       <?php if ($adaNotifikasiPenghuni): ?><span class="notification-alert" aria-label="Ada notifikasi baru">!</span><?php endif; ?>
     </a>
@@ -266,7 +320,41 @@ if ($idPenghuni && $page === 'feedback') {
       <a class="btn inv" href="index.php?page=feedback">Ketik Saran dan Kritik</a>
     </div>
 
-<?php elseif ($page === 'upload'): ?>
+<?php elseif ($page === 'notifications'): ?>
+    <h2 class="t">Notifikasi</h2>
+    <p class="s">Informasi terbaru mengenai pengajuan, pembayaran, dan masukan kamu.</p>
+    <section class="tenant-notification-list">
+      <div class="tenant-notification-heading">
+        <strong>Informasi untuk kamu</strong>
+        <span><?= count($daftarNotifikasi) ?> pemberitahuan</span>
+      </div>
+      <?php if (!$daftarNotifikasi): ?>
+        <div class="tenant-notification-empty">Belum ada notifikasi saat ini.</div>
+      <?php else: ?>
+        <?php foreach ($daftarNotifikasi as $notif): ?>
+          <article class="tenant-notification-item">
+            <span class="tenant-notification-icon" aria-hidden="true"><?= $notif['ikon'] ?></span>
+            <div class="tenant-notification-content">
+              <strong><?= h($notif['judul']) ?></strong>
+              <p><?= $notif['isi'] ?></p>
+              <?php if ($notif['waktu']): ?><small><?= h($notif['waktu']) ?></small><?php endif; ?>
+              <?php if ($notif['kelas'] === 'warning' && $tampilkanPengingat): ?>
+                <a href="index.php?page=<?= $sudahUnggah ? 'proof' : 'upload' ?>">Lihat pembayaran</a>
+              <?php elseif ($notif['kelas'] === 'feedback'): ?>
+                <a href="index.php?page=feedback">Lihat saran dan kritik</a>
+              <?php elseif (in_array($notif['kelas'], ['success', 'application'], true)): ?>
+                <a href="index.php?page=dash">Lihat dashboard</a>
+              <?php elseif ($notif['kelas'] === 'warning'): ?>
+                <a href="index.php?page=upload">Unggah bukti pembayaran</a>
+              <?php endif; ?>
+            </div>
+          </article>
+        <?php endforeach; ?>
+      <?php endif; ?>
+    </section>
+    <a class="btn alt" href="index.php?page=dash">Kembali ke Dashboard</a>
+
+  <?php elseif ($page === 'upload'): ?>
     <h2 class="t">Unggah bukti pembayaran</h2>
     <p class="s">Pembayaran <?= h($bulanIni) ?> - <?= rupiah((int) $sewa['harga_bulanan']) ?></p>
     <form method="post" enctype="multipart/form-data" class="form">
