@@ -349,7 +349,6 @@ if ($idPenghuni && $page === 'feedback') {
       <a class="btn" href="index.php?page=upload"><?= $bayar ? 'Unggah ulang bukti pembayaran' : 'Unggah bukti pembayaran' ?></a>
     <?php else: ?>
       <div class="card"><small>Periode <?= h($bulanIni) ?> sudah terjadwal. Form pembayaran akan tersedia mulai <?= h($mulaiPengingat->format('d-m-Y')) ?> (7 hari sebelum jatuh tempo).</small></div>
-      <?php if ($bayarTerakhirDiterima): ?><a class="btn alt" href="index.php?page=proof">Lihat bukti pembayaran terakhir</a><?php endif; ?>
     <?php endif; ?>
 
     <div class="card">
