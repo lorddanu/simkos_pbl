@@ -329,7 +329,7 @@ button {
     height: 42px;
     display: grid;
     place-items: center;
-    padding: 5px;
+    padding: 1px;
     border: none;
     border-radius: 50%;
     background: transparent;
