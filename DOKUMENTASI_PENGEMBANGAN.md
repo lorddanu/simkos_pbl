@@ -39,12 +39,12 @@ Role `admin` dikenali oleh helper autentikasi dan diarahkan ke `admin/dashboard.
 | `calon_penghuni/views/screens/` | Isi tiap layar calon penghuni. |
 | `assets/css/style.css` | Gaya umum aplikasi. |
 | `assets/css/calon_penghuni.css` | Gaya khusus tampilan calon penghuni, termasuk tampilan mobile. |
-| `sql/schema_simkoa.sql` | Tabel inti kamar, penghuni, sewa, pembayaran, dan keluhan. |
-| `sql/tambahan_penghuni.sql` | Tabel akun/migrasi role dan tambahan kolom aplikasi. |
-| `sql/migrasi_alur_pengajuan.sql` | Tabel pengajuan sewa dan relasi pembayaran untuk alur admin. |
-| `sql/migrasi_batas_pembayaran.sql` | Tenggat pembayaran 24 jam sejak pengajuan disetujui admin; tenggat unggah ulang setelah pembayaran ditolak adalah 30 menit. |
+| `sql/01_schema_simkos.sql` | Tabel inti kamar, penghuni, sewa, pembayaran, dan keluhan. |
+| `sql/01_schema_simkos.sql` | Tabel akun/migrasi role dan tambahan kolom aplikasi. |
+| `sql/01_schema_simkos.sql` | Tabel pengajuan sewa dan relasi pembayaran untuk alur admin. |
+| `sql/01_schema_simkos.sql` | Tenggat pembayaran 24 jam sejak pengajuan disetujui admin; tenggat unggah ulang setelah pembayaran ditolak adalah 30 menit. |
 | `scripts/expire_approved_applications.php` | Job CLI untuk membatalkan pengajuan yang melewati tenggat. |
-| `sql/akun_demo.sql` | Data kamar dan akun demo untuk presentasi. |
+| `sql/02_data_demo_simkos.sql` | Data kamar dan akun demo untuk presentasi. |
 
 ## 3. Login dan penentuan role
 
@@ -111,18 +111,14 @@ Reset ini berlaku untuk alur yang dilakukan dalam browser/sesi yang sama. Jangan
 ## 6. Database dan data demo
 
 1. Buat database PostgreSQL sesuai konfigurasi lokal.
-2. Jalankan `sql/schema_simkoa.sql` untuk tabel inti.
-3. Jalankan `sql/tambahan_penghuni.sql` untuk tabel akun/migrasi dan kolom tambahan.
-4. Jalankan `sql/migrasi_alur_pengajuan.sql` untuk tabel dan status alur persetujuan/pembayaran.
-5. Jalankan `sql/migrasi_batas_pembayaran.sql` untuk tenggat pembayaran 24 jam, tenggat unggah ulang 30 menit, dan status kedaluwarsa.
-6. Jalankan `sql/migrasi_foto_kamar.sql` untuk kolom deskripsi dan foto kamar.
-7. Jalankan `sql/migrasi_pembayaran_multi_bulan.sql` untuk periode pembayaran beberapa bulan.
-8. Jalankan `sql/migrasi_saran_kritik.sql` untuk tabel saran dan kritik.
-9. Jalankan `sql/migrasi_notifikasi_header.sql` untuk indikator notifikasi.
-10. Jalankan `sql/akun_demo.sql` untuk data presentasi.
+2. Jalankan `sql/01_schema_simkos.sql` satu kali untuk membuat seluruh tabel, ENUM, relasi, constraint, dan index SIMKOS. File ini menggabungkan struktur inti serta perubahan yang sebelumnya tersebar di beberapa file migrasi.
+3. Jika membutuhkan akun dan data untuk pengujian/presentasi, jalankan `sql/02_data_demo_simkos.sql` setelah file schema selesai.
+4. Sesuaikan koneksi pada `database/database.php` dengan server lokal. Jangan menaruh kredensial produksi di repository.
+
+**Catatan:** kedua file tersebut ditujukan untuk menyiapkan database baru. Jangan menjalankan file schema gabungan ini langsung pada database lama yang sudah berisi data tanpa meninjau perbedaan struktur terlebih dahulu.
 7. Sesuaikan koneksi pada `database/database.php` dengan server lokal. Jangan menaruh kredensial produksi di repository.
 
-Akun demo yang dicantumkan di `sql/akun_demo.sql`:
+Akun demo yang dicantumkan di `sql/02_data_demo_simkos.sql`:
 
 | Akun | Kata sandi demo | Hasil login |
 | --- | --- | --- |
