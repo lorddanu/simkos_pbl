@@ -192,3 +192,148 @@ html:has(.calon-body){background:#eeebf6}
     min-height: 176px;
     object-fit: cover;
 }
+
+/* =====================================================
+   RESPONSIVE CALON PENGHUNI: DESKTOP, TABLET, DAN HP
+   Tampilan dasar tetap dipertahankan, hanya ukuran dan
+   ruang konten yang menyesuaikan lebar perangkat.
+   ===================================================== */
+html:has(.calon-body){min-height:100%;scroll-behavior:smooth}
+body.calon-body{
+  width:100%;
+  max-width:none;
+  min-height:100vh;
+  min-height:100dvh;
+  margin:0;
+  padding:16px 24px;
+  align-items:center;
+  justify-content:center;
+}
+.calon-body .phone{
+  width:min(100%,1100px);
+  max-width:1100px;
+  height:calc(100vh - 32px);
+  height:calc(100dvh - 32px);
+  min-height:480px;
+  max-height:none;
+  border-radius:24px;
+}
+.calon-body .phone>header,
+.calon-body .phone>nav{flex:none}
+.calon-body .calon-main{
+  width:100%;
+  min-width:0;
+  min-height:0;
+  flex:1 1 0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.calon-body .calon-main>*{min-width:0}
+.calon-body .calon-main.dashboard-page{
+  padding:clamp(36px,8vh,100px) 24px 28px;
+}
+.calon-body .calon-main.browse,
+.calon-body .calon-main.form-page,
+.calon-body .calon-main.confirm-page,
+.calon-body .calon-main.payment-method-page{
+  padding-left:clamp(18px,4vw,48px);
+  padding-right:clamp(18px,4vw,48px);
+}
+.calon-body .calon-main.detail-page{padding:0}
+.calon-body .calon-main>*:not(.room-detail):not(.bottom-action){
+  width:100%;
+  max-width:900px;
+  margin-left:auto;
+  margin-right:auto;
+}
+.calon-body .room-detail,
+.calon-body .detail-page .bottom-action{
+  width:100%;
+  max-width:900px;
+  margin-left:auto;
+  margin-right:auto;
+}
+.calon-body .calon-header{padding-left:clamp(18px,3vw,32px);padding-right:clamp(18px,3vw,32px)}
+.calon-body .calon-nav{padding:10px 18px 14px}
+.calon-body .calon-nav a{font-size:12px;padding:8px}
+.calon-body .calon-nav a svg{width:23px;height:23px}
+.calon-body .calon-main .room-photo-placeholder,
+.calon-body .calon-main .room-photo{height:clamp(170px,24vw,260px)}
+.calon-body .calon-main .detail-photo-placeholder,
+.calon-body .calon-main .detail-room-photo{height:clamp(190px,28vw,300px);min-height:176px}
+.calon-body .calon-main .apply-card,
+.calon-body .calon-main .payment-card,
+.calon-body .calon-main .duration-card,
+.calon-body .calon-main .cost-card{width:100%}
+
+@media(min-width:768px){
+  .calon-body .calon-header{height:86px;min-height:86px}
+  .calon-body .calon-header h1{font-size:30px}
+  .calon-body .calon-main{gap:18px}
+  .calon-body .calon-main.dashboard-page{padding-top:clamp(40px,9vh,110px)}
+  .calon-body .calon-main .calon-card{padding:38px 34px 30px}
+  .calon-body .calon-main .calon-card h2{font-size:18px}
+  .calon-body .calon-main .calon-card p{font-size:14px}
+  .calon-body .calon-main .btn{font-size:13px;padding:13px 16px}
+  .calon-body .calon-main .detail-content{padding:22px 28px}
+  .calon-body .calon-main .detail-content h2{font-size:21px}
+  .calon-body .calon-main .detail-content p,
+  .calon-body .calon-main .facility-list{font-size:14px}
+  .calon-body .calon-main .apply-card{padding:20px}
+  .calon-body .calon-main .apply-card label{font-size:13px}
+  .calon-body .calon-main .apply-card input,
+  .calon-body .calon-main .apply-card select{font-size:14px;padding:11px}
+  .calon-body .calon-main .notification-card{padding:18px}
+  .calon-body .calon-main .notification-card h3{font-size:15px}
+  .calon-body .calon-main .notification-card p{font-size:13px}
+  .calon-body .calon-main .payment-deadline{font-size:13px;padding:14px}
+}
+
+@media(max-width:767px){
+  body.calon-body{
+    padding:10px;
+    align-items:stretch;
+  }
+  .calon-body .phone{
+    width:100%;
+    max-width:520px;
+    height:calc(100vh - 20px);
+    height:calc(100dvh - 20px);
+    min-height:0;
+    border-radius:22px;
+  }
+  .calon-body .calon-header{height:76px;min-height:76px;padding:0 14px;gap:8px}
+  .calon-body .calon-header h1{font-size:25px}
+  .calon-body .calon-header.method-compact-header{height:68px;min-height:68px;padding:18px 14px 5px}
+  .calon-body .calon-header.receipt-compact-header{height:60px;min-height:60px;padding:16px 12px 4px}
+  .calon-body .calon-main{gap:12px}
+  .calon-body .calon-main.dashboard-page{padding:clamp(50px,12vh,100px) 16px 20px}
+  .calon-body .calon-main.browse,
+  .calon-body .calon-main.form-page,
+  .calon-body .calon-main.confirm-page,
+  .calon-body .calon-main.payment-method-page{padding-left:14px;padding-right:14px}
+  .calon-body .calon-main.detail-page{padding:0}
+  .calon-body .calon-nav{padding:7px 6px 10px}
+  .calon-body .calon-nav a{font-size:10px;padding:6px 3px}
+  .calon-body .calon-nav a svg{width:21px;height:21px}
+  .calon-body .calon-main .room-photo-placeholder,
+  .calon-body .calon-main .room-photo{height:clamp(150px,48vw,200px)}
+  .calon-body .calon-main .detail-photo-placeholder,
+  .calon-body .calon-main .detail-room-photo{height:clamp(176px,54vw,240px)}
+  .calon-body .calon-main .facility-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .calon-body .calon-main .date-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:360px){
+  body.calon-body{padding:6px}
+  .calon-body .phone{height:calc(100vh - 12px);height:calc(100dvh - 12px);border-radius:16px}
+  .calon-body .calon-header{padding:0 10px}
+  .calon-body .calon-header h1{font-size:22px}
+  .calon-body .calon-main.dashboard-page{padding-left:12px;padding-right:12px}
+  .calon-body .calon-main.browse,
+  .calon-body .calon-main.form-page,
+  .calon-body .calon-main.confirm-page,
+  .calon-body .calon-main.payment-method-page{padding-left:10px;padding-right:10px}
+  .calon-body .calon-nav a{font-size:9px;padding:5px 2px}
+  .calon-body .calon-main .facility-list{gap:7px;font-size:10px}
+}
