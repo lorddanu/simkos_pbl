@@ -284,29 +284,31 @@ if ($idPenghuni && $page === 'feedback') {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SIMKOS - Penghuni</title>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/style.css?v=notification-1">
+<link rel="stylesheet" href="../assets/css/style.css?v=tenant-header-nav-2">
 </head>
 <body>
 <div class="phone">
-  <header>
-<a class="icon back-button" href="<?= $page === 'dash' ? '../index.php' : 'index.php?page=dash' ?>" aria-label="Kembali">
+  <header class="tenant-header">
+    <a class="tenant-back-button" href="<?= $page === 'dash' ? '../index.php' : 'index.php?page=dash' ?>" aria-label="Kembali">
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="m13 8-4 4 4 4"></path></svg>
     </a>
-    <h1>SIMKOS</h1>
-    <a class="notification-button" href="index.php?page=notifications" aria-label="Notifikasi" title="Notifikasi">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m4 7 8 6 8-6"></path></svg>
-      <?php if ($adaNotifikasiPenghuni): ?><span class="notification-alert" aria-label="Ada notifikasi baru">!</span><?php endif; ?>
-    </a>
-<div class="profile-menu" data-profile-menu>
-      <button type="button" class="icon profile-button" data-profile-button aria-label="Menu profil" aria-expanded="false" aria-controls="profileDropdown">
-        <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="none"><circle cx="12" cy="12" r="11" fill="#fff"/><circle cx="12" cy="8.5" r="3.2" fill="var(--p)"/><path d="M5.5 19c.7-3 3-4.7 6.5-4.7s5.8 1.7 6.5 4.7" fill="var(--p)"/></svg>
-      </button>
-      <div class="profile-dropdown" id="profileDropdown" data-profile-dropdown hidden>
-        <div class="profile-name">Penghuni SIMKOS</div>
-        <form method="post" action="../auth/logout.php" class="profile-logout-form">
-          <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
-          <button class="logout-link" type="submit">Logout</button>
-        </form>
+    <h1 class="tenant-brand">SIMKOS</h1>
+    <div class="tenant-header-actions">
+      <a class="tenant-notification-button" href="index.php?page=notifications" aria-label="Notifikasi" title="Notifikasi">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m4 7 8 6 8-6"></path></svg>
+        <?php if ($adaNotifikasiPenghuni): ?><span class="notification-alert" aria-label="Ada notifikasi baru">!</span><?php endif; ?>
+      </a>
+      <div class="tenant-profile-menu" data-profile-menu>
+        <button type="button" class="tenant-profile-button" data-profile-button aria-label="Menu profil" aria-expanded="false" aria-controls="profileDropdown">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#fff"/><circle cx="12" cy="8.5" r="3.2" fill="var(--p)"/><path d="M5.5 19c.7-3 3-4.7 6.5-4.7s5.8 1.7 6.5 4.7" fill="var(--p)"/></svg>
+        </button>
+        <div class="tenant-profile-dropdown" id="profileDropdown" data-profile-dropdown hidden>
+          <div class="tenant-profile-name"><?= h($user['nama'] ?? $user['email'] ?? 'Penghuni') ?></div>
+          <form method="post" action="../auth/logout.php" class="profile-logout-form">
+            <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
+            <button class="tenant-logout-link" type="submit">Logout</button>
+          </form>
+        </div>
       </div>
     </div>
   </header>
@@ -502,13 +504,19 @@ if ($idPenghuni && $page === 'feedback') {
   <?php endif; ?>
   </main>
 
-  <nav aria-label="Menu utama">
-    <a href="index.php?page=dash" <?= $navAktif === 'dash' ? 'aria-current="page"' : '' ?>>
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v10H3z"/></svg>Dashboard</a>
-    <a href="index.php?page=<?= $sudahUnggah ? 'proof' : 'upload' ?>" <?= $navAktif === 'pay' ? 'aria-current="page"' : '' ?>>
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/></svg>Unggah</a>
-    <a href="index.php?page=feedback" <?= $navAktif === 'feedback' ? 'aria-current="page"' : '' ?>>
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v12H8l-4 4z"/></svg>Saran &amp; Kritik</a>
+  <nav class="tenant-bottom-nav" aria-label="Navigasi penghuni">
+    <a class="tenant-nav-link <?= $navAktif === 'dash' ? 'active' : '' ?>" href="index.php?page=dash" <?= $navAktif === 'dash' ? 'aria-current="page"' : '' ?>>
+      <svg class="tenant-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/></svg>
+      <span>Dashboard</span>
+    </a>
+    <a class="tenant-nav-link <?= $navAktif === 'pay' ? 'active' : '' ?>" href="index.php?page=<?= $sudahUnggah ? 'proof' : 'upload' ?>" <?= $navAktif === 'pay' ? 'aria-current="page"' : '' ?>>
+      <svg class="tenant-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/></svg>
+      <span>Unggah</span>
+    </a>
+    <a class="tenant-nav-link <?= $navAktif === 'feedback' ? 'active' : '' ?>" href="index.php?page=feedback" <?= $navAktif === 'feedback' ? 'aria-current="page"' : '' ?>>
+      <svg class="tenant-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H8l-4 4z"/></svg>
+      <span>Saran &amp; Kritik</span>
+    </a>
   </nav>
 </div>
 <div id="demo-reset-config" hidden data-endpoint="../reset_demo.php" data-home="index.php" data-csrf="<?= h(csrf_token()) ?>"></div>
