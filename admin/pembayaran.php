@@ -104,7 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi_pembayaran'] ?? '') !
 $jumlahMenunggu = (int) $pdo->query("SELECT COUNT(*) FROM pembayaran WHERE status_verifikasi = 'menunggu'")->fetchColumn();
 $jumlahLunasBulanIni = (int) $pdo->query("SELECT COUNT(*) FROM pembayaran WHERE status_verifikasi = 'diterima' AND tanggal_upload >= date_trunc('month', CURRENT_DATE)")->fetchColumn();
 $st = $pdo->query(
-    "SELECT p.id_pembayaran, p.id_sewa, p.id_pengajuan_sewa, p.jumlah, p.file_bukti, p.tanggal_upload,
+    "SELECT p.id_pembayaran, p.id_sewa, p.id_pengajuan_sewa, p.jumlah, p.file_bukti, p.tanggal_upload, p.periode, p.periode_sampai, p.jumlah_bulan,
             COALESCE(ps.id_penghuni, s.id_penghuni) AS id_penghuni,
             COALESCE(ps.id_kamar, s.id_kamar) AS id_kamar,
             k.nomor_kamar AS nomor_kamar,
@@ -269,13 +269,14 @@ include __DIR__ . '/../includes/header.php';
                 <?php foreach ($pembayaranMenunggu as $item): ?>
                     <article class="admin-record-card">
                         <div><strong><?= h($item['nama']) ?> · Kamar <?= h($item['nomor_kamar'] ?? '-') ?></strong><small><?= h($item['email'] ?? '') ?></small></div>
+                        <p>Periode: <?= h($item['periode'] ?? '-') ?><?= !empty($item['periode_sampai']) && $item['periode_sampai'] !== $item['periode'] ? ' sampai ' . h($item['periode_sampai']) : '' ?> (<?= (int) ($item['jumlah_bulan'] ?? 1) ?> bulan)</p>
                         <p>Nominal: Rp <?= h(number_format((float) $item['jumlah'], 0, ',', '.')) ?></p>
                         <p>Tanggal unggah: <?= h($item['tanggal_upload'] ?? '-') ?></p>
                         <?php if (!empty($item['file_bukti'])): ?>
                             <div class="payment-proof-preview">
-                                <a href="../calon_penghuni/uploads/<?= rawurlencode(basename($item['file_bukti'])) ?>" target="_blank" rel="noopener">
+                                <a href="<?= !empty($item['id_sewa']) ? '../penghuni/uploads/' : '../calon_penghuni/uploads/' ?><?= rawurlencode(basename($item['file_bukti'])) ?>" target="_blank" rel="noopener">
                                     <img
-                                        src="../calon_penghuni/uploads/<?= rawurlencode(basename($item['file_bukti'])) ?>"
+                                        src="<?= !empty($item['id_sewa']) ? '../penghuni/uploads/' : '../calon_penghuni/uploads/' ?><?= rawurlencode(basename($item['file_bukti'])) ?>"
                                         alt="Bukti pembayaran dari <?= h($item['nama']) ?>"
                                         style="display:block; max-width:280px; max-height:280px; width:auto; height:auto; object-fit:contain; border-radius:8px; margin:8px 0;"
                                     >
