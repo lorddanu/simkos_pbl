@@ -139,3 +139,7 @@ body.auth.recovery-auth{width:min(100%,390px);min-height:100vh;min-height:100dvh
 .tenant-notification-content a{display:inline-block;margin-top:5px;color:var(--pd);font-size:10px;font-weight:600;text-decoration:none}
 .tenant-notification-content a:hover{text-decoration:underline}
 .tenant-notification-empty{padding:22px 14px;text-align:center;color:#777;font-size:11px}
+
+/* Perbaikan scroll halaman penghuni di dalam tampilan ponsel */
+.phone{min-height:0}
+.phone>main{min-height:0;flex:1 1 0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
