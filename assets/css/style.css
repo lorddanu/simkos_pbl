@@ -143,3 +143,103 @@ body.auth.recovery-auth{width:min(100%,390px);min-height:100vh;min-height:100dvh
 /* Perbaikan scroll halaman penghuni di dalam tampilan ponsel */
 .phone{min-height:0}
 .phone>main{min-height:0;flex:1 1 0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+
+
+/* =====================================================
+   RESPONSIVE LAYOUT PENGHUNI: DESKTOP, TABLET, DAN HP
+   ===================================================== */
+html{min-height:100%;scroll-behavior:smooth}
+body:not(.auth){min-height:100vh;min-height:100dvh;align-items:center}
+.phone{
+  width:min(100%,1100px);
+  max-width:1100px;
+  height:calc(100vh - 32px);
+  height:calc(100dvh - 32px);
+  max-height:none;
+  min-height:480px;
+  border-radius:24px;
+}
+.phone>header{flex:none}
+.phone>main{
+  width:100%;
+  min-width:0;
+  min-height:0;
+  flex:1 1 0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  padding:clamp(18px,3vw,34px);
+}
+.phone>nav{flex:none}
+.phone main>*{min-width:0}
+.phone main .card,
+.phone main .form,
+.phone main .feedback-history,
+.phone main .tenant-notification-list,
+.phone main .proof,
+.phone main>.done{width:100%;max-width:900px;margin-left:auto;margin-right:auto}
+.phone main>.btn{width:100%;max-width:900px;margin-left:auto;margin-right:auto}
+.phone main h2.t,
+.phone main p.s{width:100%;max-width:900px;margin-left:auto;margin-right:auto}
+.phone main .form{flex:none}
+.phone main input,
+.phone main select,
+.phone main textarea,
+.phone main button{max-width:100%}
+.phone main img{height:auto;object-fit:contain}
+
+@media (min-width:768px){
+  body:not(.auth){padding:16px 24px}
+  .phone{border-radius:24px}
+  .phone>header{padding:20px 30px}
+  .phone>header h1{font-size:30px}
+  .phone>main{gap:18px;padding:30px clamp(28px,5vw,64px)}
+  .phone>nav{padding:10px 18px 14px}
+  .phone>nav a{font-size:13px;padding:9px;gap:5px}
+  .phone main .card{padding:20px 24px;border-radius:16px}
+  .phone main .card h2{font-size:17px}
+  .phone main .card h2.big{font-size:26px}
+  .phone main .card small{font-size:13px}
+  .phone main .btn{font-size:14px;padding:14px 18px}
+  .phone main h2.t{font-size:24px}
+  .phone main p.s{font-size:14px}
+  .phone main .form{gap:14px}
+  .phone main label{font-size:14px}
+  .phone main input,
+  .phone main select,
+  .phone main textarea{font-size:14px;padding:12px}
+  .tenant-notification-item{padding:17px 18px;gap:14px}
+  .tenant-notification-content strong{font-size:13px}
+  .tenant-notification-content p{font-size:12px}
+  .tenant-notification-content a{font-size:12px}
+}
+
+@media (max-width:767px){
+  body:not(.auth){display:flex;justify-content:center;align-items:stretch;padding:10px}
+  .phone{
+    width:100%;
+    max-width:520px;
+    height:calc(100vh - 20px);
+    height:calc(100dvh - 20px);
+    min-height:0;
+    border-radius:22px;
+  }
+  .phone>header{padding:14px 14px 12px;gap:8px}
+  .phone>header h1{font-size:24px}
+  .phone>main{padding:16px;gap:12px}
+  .phone>nav{padding:7px 6px 10px}
+  .phone>nav a{font-size:10px}
+  .phone main .row{gap:10px;flex-wrap:wrap;align-items:center}
+  .phone main .tenant-notification-item{gap:9px;padding:12px 10px}
+  .phone main .tenant-notification-icon{width:32px;height:32px}
+}
+
+@media (max-width:360px){
+  body:not(.auth){padding:6px}
+  .phone{height:calc(100vh - 12px);height:calc(100dvh - 12px);border-radius:16px}
+  .phone>header{padding:12px 10px}
+  .phone>header h1{font-size:21px}
+  .phone>main{padding:12px}
+  .phone main .card{padding:12px}
+  .phone>nav a{font-size:9px;padding:5px 2px}
+}
