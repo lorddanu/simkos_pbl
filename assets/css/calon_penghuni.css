@@ -371,3 +371,37 @@ body.calon-body{
   body.calon-body{padding:0}
   .calon-body .phone{height:100vh;height:100dvh;border-radius:0}
 }
+
+
+/* Komponen jumlah bulan dan rincian biaya pada form unggah pembayaran. */
+.payment-upload-form .payment-card,
+.payment-upload-form .duration-card,
+.payment-upload-form .cost-card,
+.payment-upload-form .payment-link,
+.payment-upload-form .proof-picker,
+.payment-upload-form .note-input{width:100%;box-sizing:border-box}
+.payment-upload-form .payment-date-row input{height:32px;opacity:1;appearance:none;-webkit-appearance:none}
+.payment-upload-form .duration-card{min-height:48px}
+.payment-upload-form .cost-card{font-size:10px}
+.payment-upload-form .cost-row{align-items:center}
+.payment-upload-form .cost-row.total-row{font-size:11px}
+.payment-upload-form .field-label{margin-top:2px}
+.payment-upload-form .note-input{min-height:58px}
+@media(min-width:768px){
+ .calon-body .payment-upload-form{max-width:760px;margin:0 auto}
+ .calon-body .payment-upload-form .payment-card,
+ .calon-body .payment-upload-form .duration-card,
+ .calon-body .payment-upload-form .cost-card{padding:16px 18px}
+ .calon-body .payment-upload-form .monthly-price{font-size:20px}
+ .calon-body .payment-upload-form .date-row label{font-size:11px}
+ .calon-body .payment-upload-form .date-row input{font-size:12px}
+ .calon-body .payment-upload-form .duration-card{font-size:12px}
+ .calon-body .payment-upload-form .stepper button{width:28px;height:28px}
+ .calon-body .payment-upload-form .cost-card{font-size:12px}
+ .calon-body .payment-upload-form .cost-row.total-row{font-size:14px}
+ .calon-body .payment-upload-form .field-label{font-size:11px}
+ .calon-body .payment-upload-form .proof-picker{min-height:110px;font-size:13px}
+ .calon-body .payment-upload-form .proof-picker small{font-size:10px}
+ .calon-body .payment-upload-form .note-input{font-size:12px;min-height:76px}
+ .calon-body .payment-upload-form .bottom-action .btn{font-size:13px;padding:13px}
+}
