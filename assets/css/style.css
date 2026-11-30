@@ -186,7 +186,7 @@ body:not(.auth){min-height:100vh;min-height:100dvh;align-items:center}
 .phone main select,
 .phone main textarea,
 .phone main button{max-width:100%}
-.phone main img{height:auto;object-fit:contain}
+.phone main img{height:auto;}
 
 @media (min-width:768px){
   body:not(.auth){padding:16px 24px}
