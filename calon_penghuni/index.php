@@ -234,8 +234,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi'] ?? '') === 'kirim_p
     }
 
     $idPengajuanBayar = filter_input(INPUT_POST, 'id_pengajuan', FILTER_VALIDATE_INT) ?: 0;
+    $jumlahBulanBayar = filter_input(INPUT_POST, 'jumlah_bulan', FILTER_VALIDATE_INT) ?: 0;
     $st = $pdo->prepare(
-        "SELECT ps.id_pengajuan, ps.id_kamar, k.nomor_kamar, ps.total, ps.tanggal_mulai, ps.status, ps.batas_pembayaran, ps.batas_upload_ulang
+        "SELECT ps.id_pengajuan, ps.id_kamar, k.nomor_kamar, ps.total, ps.harga_bulanan, ps.jumlah_bulan, ps.tanggal_mulai, ps.tanggal_selesai, ps.status, ps.batas_pembayaran, ps.batas_upload_ulang
            FROM pengajuan_sewa ps JOIN kamar k USING (id_kamar)
           WHERE id_pengajuan = ? AND id_penghuni = ?
             AND ps.status IN ('menunggu_pembayaran', 'pembayaran_ditolak')"
@@ -249,6 +250,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi'] ?? '') === 'kirim_p
 
     $fileBukti = $_FILES['bukti'] ?? null;
     $adaBukti = $fileBukti && $fileBukti['error'] !== UPLOAD_ERR_NO_FILE;
+    if ($jumlahBulanBayar < 1 || $jumlahBulanBayar > 12) {
+        $error = 'Jumlah bulan pembayaran harus antara 1 sampai 12.';
+        $halaman = 'pembayaran';
+    }
     if (!$adaBukti) {
         $error = 'Bukti transfer wajib diunggah sebelum pembayaran dikirim.';
         $halaman = 'pembayaran';
@@ -297,6 +302,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi'] ?? '') === 'kirim_p
                     exit;
                 }
 
+                $hargaBulanan = (float) $pengajuanPembayaran['harga_bulanan'];
+                $totalPembayaran = $hargaBulanan * $jumlahBulanBayar;
+                $tanggalMulaiObj = new DateTimeImmutable($pengajuanPembayaran['tanggal_mulai']);
+                $tahunBulan = ((int) $tanggalMulaiObj->format('Y')) * 12 + ((int) $tanggalMulaiObj->format('n') - 1) + $jumlahBulanBayar;
+                $tahunAkhir = intdiv($tahunBulan, 12);
+                $bulanAkhir = ($tahunBulan % 12) + 1;
+                $hariAkhir = min((int) $tanggalMulaiObj->format('j'), (int) (new DateTimeImmutable(sprintf('%04d-%02d-01', $tahunAkhir, $bulanAkhir)))->modify('last day of this month')->format('j'));
+                $tanggalSelesaiBaru = sprintf('%04d-%02d-%02d', $tahunAkhir, $bulanAkhir, $hariAkhir);
+                demo_track_before_change('pengajuan_sewa', $idPengajuanBayar);
+                $pdo->prepare('UPDATE pengajuan_sewa SET jumlah_bulan = ?, tanggal_selesai = ?, total = ?, diperbarui_pada = NOW() WHERE id_pengajuan = ?')
+                    ->execute([$jumlahBulanBayar, $tanggalSelesaiBaru, $totalPembayaran, $idPengajuanBayar]);
+
                 if (!is_dir($folderBukti) && !mkdir($folderBukti, 0755, true) && !is_dir($folderBukti)) {
                     throw new RuntimeException('Folder penyimpanan bukti tidak dapat dibuat.');
                 }
@@ -312,7 +329,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi'] ?? '') === 'kirim_p
                 );
                 $st->execute([
                     $idPengajuanBayar,
-                    $pengajuanPembayaran['total'],
+                    $totalPembayaran,
                     $namaBukti,
                     substr($pengajuanPembayaran['tanggal_mulai'], 0, 7),
                     trim($_POST['catatan'] ?? ''),
