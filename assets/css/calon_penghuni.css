@@ -337,3 +337,37 @@ body.calon-body{
   .calon-body .calon-nav a{font-size:9px;padding:5px 2px}
   .calon-body .calon-main .facility-list{gap:7px;font-size:10px}
 }
+
+/* Fullscreen: hilangkan bingkai/jarak di luar aplikasi pada semua ukuran layar. */
+body.calon-body{
+  width:100%;
+  min-height:100vh;
+  min-height:100dvh;
+  margin:0;
+  padding:0;
+  align-items:stretch;
+  justify-content:flex-start;
+}
+.calon-body .phone{
+  width:100%;
+  max-width:none;
+  height:100vh;
+  height:100dvh;
+  min-height:0;
+  margin:0;
+  border-radius:0;
+}
+@media(max-width:767px){
+  body.calon-body{padding:0}
+  .calon-body .phone{
+    width:100%;
+    max-width:none;
+    height:100vh;
+    height:100dvh;
+    border-radius:0;
+  }
+}
+@media(max-width:360px){
+  body.calon-body{padding:0}
+  .calon-body .phone{height:100vh;height:100dvh;border-radius:0}
+}
