@@ -126,7 +126,7 @@ body.auth.recovery-auth{width:min(100%,390px);min-height:100vh;min-height:100dvh
 
 
 /* ---------- Kotak masuk notifikasi penghuni ---------- */
-.tenant-notification-list{display:flex;flex-direction:column;gap:0;overflow:hidden;border:1px solid #e4e0f5;border-radius:13px;background:#fff}
+.tenant-notification-list{display:flex;flex-direction:column;gap:0;max-height:65dvh;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;border:1px solid #e4e0f5;border-radius:13px;background:#fff}
 .tenant-notification-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 14px;background:#f5f3ff;color:#51479f;font-size:12px}
 .tenant-notification-heading span{font-size:10px;color:#777}
 .tenant-notification-item{display:flex;align-items:flex-start;gap:11px;padding:13px 12px;border-bottom:1px solid #eeeaf8}
@@ -405,4 +405,23 @@ body:not(.auth){min-height:100vh;min-height:100dvh;align-items:center}
   .tenant-brand{font-size:21px}
   .tenant-header-actions{gap:4px}
   .tenant-bottom-nav .tenant-nav-link{font-size:9px;padding:5px 2px}
+}
+
+
+/* Pastikan daftar notifikasi penghuni dapat digulir pada layar pendek maupun panjang. */
+.phone main .tenant-notification-list{
+  min-height:0;
+  max-height:min(65dvh, 620px);
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+  scrollbar-width:thin;
+}
+.tenant-notification-heading{
+  position:sticky;
+  top:0;
+  z-index:1;
+  flex:none;
 }
