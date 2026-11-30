@@ -62,10 +62,10 @@ if ($sewa) {
              OR id_pengajuan_sewa = (
                  SELECT id_pengajuan FROM sewa WHERE id_sewa = ?
              ))
-            AND periode = ?
+            AND periode <= ? AND COALESCE(periode_sampai, periode) >= ?
           ORDER BY id_pembayaran DESC LIMIT 1'
     );
-    $st->execute([$sewa['id_sewa'], $sewa['id_sewa'], $periode]);
+    $st->execute([$sewa['id_sewa'], $sewa['id_sewa'], $periode, $periode]);
     $bayar = $st->fetch() ?: null;
 }
 $sudahUnggah = $bayar && $bayar['status_verifikasi'] !== 'ditolak'; // ditolak -> boleh unggah ulang
@@ -124,6 +124,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $aksi = $_POST['aksi'] ?? '';
 
     if ($aksi === 'unggah' && $sewa && !$sudahUnggah) {
+        $jumlahBulan = filter_input(INPUT_POST, 'jumlah_bulan', FILTER_VALIDATE_INT);
+        if (!$jumlahBulan || $jumlahBulan < 1 || $jumlahBulan > 12) {
+            $_SESSION['error'] = 'Pilih jumlah pembayaran antara 1 sampai 12 bulan.'; go('upload');
+        }
+        $periodeMulai = $periode;
+        $periodeSampai = (new DateTimeImmutable($periodeMulai . '-01'))->modify('+' . ($jumlahBulan - 1) . ' months')->format('Y-m');
+        $cekRentang = $pdo->prepare("SELECT COUNT(*) FROM pembayaran WHERE id_sewa = ? AND status_verifikasi IN ('menunggu', 'diterima') AND periode <= ? AND COALESCE(periode_sampai, periode) >= ?");
+        $cekRentang->execute([$sewa['id_sewa'], $periodeSampai, $periodeMulai]);
+        if ((int) $cekRentang->fetchColumn() > 0) {
+            $_SESSION['error'] = 'Ada periode dalam rentang tersebut yang sudah menunggu verifikasi atau sudah lunas.'; go('upload');
+        }
+        $totalBayar = (int) $sewa['harga_bulanan'] * $jumlahBulan;
         $f = $_FILES['bukti'] ?? null;
         if (!$f || $f['error'] === UPLOAD_ERR_NO_FILE) {
             $_SESSION['error'] = 'Pilih foto bukti pembayaran dulu.'; go('upload');
@@ -141,10 +153,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['error'] = 'Foto tidak bisa disimpan. Coba lagi.'; go('upload');
         }
         $ins = $pdo->prepare(
-            'INSERT INTO pembayaran (id_sewa, jumlah, tanggal_bayar, file_bukti, tanggal_upload, periode)
-             VALUES (?, ?, CURRENT_DATE, ?, NOW(), ?) RETURNING id_pembayaran'   // status_verifikasi otomatis "menunggu"
+            'INSERT INTO pembayaran (id_sewa, jumlah, tanggal_bayar, file_bukti, tanggal_upload, periode, periode_sampai, jumlah_bulan)
+             VALUES (?, ?, CURRENT_DATE, ?, NOW(), ?, ?, ?) RETURNING id_pembayaran'   // status_verifikasi otomatis "menunggu"
         );
-        $ins->execute([$sewa['id_sewa'], $sewa['harga_bulanan'], $nama, $periode]);
+        $ins->execute([$sewa['id_sewa'], $totalBayar, $nama, $periodeMulai, $periodeSampai, $jumlahBulan]);
         demo_track_insert('pembayaran', (int) $ins->fetchColumn(), $uploadDir . $nama);
         go('proof');
     }
@@ -356,10 +368,13 @@ if ($idPenghuni && $page === 'feedback') {
 
   <?php elseif ($page === 'upload'): ?>
     <h2 class="t">Unggah bukti pembayaran</h2>
-    <p class="s">Pembayaran <?= h($bulanIni) ?> - <?= rupiah((int) $sewa['harga_bulanan']) ?></p>
+    <p class="s">Mulai <?= h($bulanIni) ?> · Harga per bulan <?= rupiah((int) $sewa['harga_bulanan']) ?></p>
     <form method="post" enctype="multipart/form-data" class="form">
       <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
       <input type="hidden" name="aksi" value="unggah">
+      <label for="jumlah_bulan">Jumlah bulan yang dibayar</label>
+      <input type="number" id="jumlah_bulan" name="jumlah_bulan" min="1" max="12" value="1" required>
+      <p class="payment-total-preview">Total pembayaran: <strong id="totalBayar"><?= rupiah((int) $sewa['harga_bulanan']) ?></strong></p>
       <label for="bukti">Foto bukti transfer (JPG, PNG, WebP, maks. 2 MB)</label>
       <input type="file" id="bukti" name="bukti" accept="image/jpeg,image/png,image/webp">
       <img id="pratinjau" alt="" hidden>
@@ -368,6 +383,14 @@ if ($idPenghuni && $page === 'feedback') {
       <button class="btn" type="submit">Kirim bukti</button>
     </form>
     <script>
+      const jumlahInput = document.getElementById('jumlah_bulan');
+      const totalLabel = document.getElementById('totalBayar');
+      const hargaBulanan = <?= (int) $sewa['harga_bulanan'] ?>;
+      const formatRupiah = angka => 'Rp ' + angka.toLocaleString('id-ID') + ',00';
+      jumlahInput.addEventListener('input', function () {
+        const jumlah = Math.min(12, Math.max(1, Number(this.value) || 1));
+        totalLabel.textContent = formatRupiah(hargaBulanan * jumlah);
+      });
       document.getElementById('bukti').addEventListener('change', function (e) {
         var f = e.target.files[0], img = document.getElementById('pratinjau');
         if (!f) { img.hidden = true; return; }
