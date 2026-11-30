@@ -4,7 +4,7 @@
     <section class="notification-approved">
       <svg viewBox="0 0 64 64" width="40" height="40" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#78b83f"/><path d="M18 33l9 9 19-20" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <h2><?= $pengajuan['status'] === 'menunggu_pembayaran' ? 'Pengajuan Diterima' : 'Pembayaran Perlu Diajukan Ulang' ?></h2>
-      <p><?= $pengajuan['status'] === 'menunggu_pembayaran' ? 'Admin menyetujui pengajuan sewa Anda. Silakan ajukan pembayaran dalam 20 detik.' : 'Pembayaran sebelumnya ditolak admin. ' . ($pengajuan['catatan_admin'] ? 'Catatan admin: ' . $pengajuan['catatan_admin'] . '. ' : '') . 'Silakan perbaiki bukti dan unggah ulang dalam 30 menit.' ?></p>
+      <p><?= $pengajuan['status'] === 'menunggu_pembayaran' ? 'Admin menyetujui pengajuan sewa Anda. Silakan ajukan pembayaran dalam 24 jam.' : 'Pembayaran sebelumnya ditolak admin. ' . ($pengajuan['catatan_admin'] ? 'Catatan admin: ' . $pengajuan['catatan_admin'] . '. ' : '') . 'Silakan perbaiki bukti dan unggah ulang dalam 24 jam.' ?></p>
       <small>Kamar <?= h($pengajuan['nomor_kamar']) ?></small>
 <?php if (in_array(($pengajuan['status'] ?? ''), ['menunggu_pembayaran', 'pembayaran_ditolak'], true) && $batasAktifMs > 0): ?>
 <section class="payment-deadline" data-payment-deadline data-deadline-ms="<?= $batasAktifMs ?>" data-server-now-ms="<?= $waktuServerMs ?>" data-application-id="<?= (int) $pengajuan['id_pengajuan'] ?>" data-csrf="<?= h(csrf_token()) ?>" data-expire-url="index.php?halaman=pembayaran" data-notification-url="index.php?halaman=notifikasi">

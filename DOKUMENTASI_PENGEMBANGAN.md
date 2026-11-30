@@ -42,7 +42,7 @@ Role `admin` dikenali oleh helper autentikasi dan diarahkan ke `admin/dashboard.
 | `sql/01_schema_simkos.sql` | Tabel inti kamar, penghuni, sewa, pembayaran, dan keluhan. |
 | `sql/01_schema_simkos.sql` | Tabel akun/migrasi role dan tambahan kolom aplikasi. |
 | `sql/01_schema_simkos.sql` | Tabel pengajuan sewa dan relasi pembayaran untuk alur admin. |
-| `sql/01_schema_simkos.sql` | Tenggat pembayaran 20 detik untuk demo setelah pengajuan disetujui admin; tenggat unggah ulang setelah pembayaran ditolak adalah 30 menit. |
+| `sql/01_schema_simkos.sql` | Tenggat pembayaran 24 jam setelah pengajuan disetujui admin dan tenggat unggah ulang 24 jam setelah pembayaran ditolak. |
 | `scripts/expire_approved_applications.php` | Job CLI untuk membatalkan pengajuan yang melewati tenggat. |
 | `sql/02_data_demo_simkos.sql` | Data kamar dan akun demo untuk presentasi. |
 
@@ -101,7 +101,7 @@ flowchart TD
 ## 5. Alur admin dan reset simulasi
 
 1. Calon penghuni mengirim pengajuan sewa. Status tersimpan sebagai `menunggu_persetujuan`.
-2. Admin memilih setujui atau tolak dari halaman data penghuni. Jika disetujui, sistem memulai tenggat pembayaran demo 20 detik dan menampilkannya di Notifikasi serta di bawah catatan pada halaman pembayaran. Jika pembayaran ditolak, calon penghuni memiliki waktu 30 menit untuk mengunggah ulang.
+2. Admin memilih setujui atau tolak dari halaman data penghuni. Jika disetujui, sistem memulai tenggat pembayaran 24 jam dan menampilkannya di Notifikasi serta di bawah catatan pada halaman pembayaran. Jika pembayaran ditolak, calon penghuni memiliki waktu 24 jam untuk mengunggah ulang.
 3. Jika pembayaran belum diajukan sampai tenggat berakhir, status menjadi `kedaluwarsa` dan kamar tersedia kembali. Pembayaran yang diajukan tepat waktu masuk ke daftar verifikasi admin; bukti unggahan opsional untuk simulasi.
 4. Jika admin menolak pembayaran, calon dapat mengirim pembayaran lagi. Jika admin menerima, sistem membuat sewa, menandai kamar terisi, dan role efektif akun menjadi penghuni.
 5. Perubahan transaksi selama alur dicatat per sesi PHP. Saat browser mendeteksi refresh, `assets/js/reset_demo_on_reload.js` mengirim reset ke `reset_demo.php`; helper menghapus baris yang dibuat simulasi dan memulihkan baris yang diubah. Data dasar akun/kamar tetap ada.
