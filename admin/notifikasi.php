@@ -69,62 +69,74 @@ function hNotif($value): string {
 $jumlahSemuaNotifikasi = count($pengajuan) + count($pembayaran) + count($saranKritik);
 include __DIR__ . '/../includes/header.php';
 ?>
-<main class="admin-main" style="max-width:1100px;margin:32px auto;padding:0 20px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:22px;">
+<main class="admin-main notifikasi-page">
+    <div class="notifikasi-heading">
         <div>
-            <h1>Notifikasi</h1>
-            <p>Semua pemberitahuan pengajuan, pembayaran, serta kritik dan saran.</p>
+            <h1>✨ Perlu ditangani <span><?= $jumlahSemuaNotifikasi ?></span></h1>
+            <p>Daftar pengajuan, pembayaran, dan masukan yang membutuhkan perhatian admin.</p>
         </div>
-        <strong><?= $jumlahSemuaNotifikasi ?> notifikasi aktif</strong>
+        <a href="#daftar-notifikasi">Lihat semua ↓</a>
     </div>
+
     <?php if ($pesanAdmin !== ''): ?>
-        <p role="status" style="padding:12px 16px;background:#eef7ee;border-radius:8px;"><?= hNotif($pesanAdmin) ?></p>
+        <p class="notifikasi-flash" role="status"><?= hNotif($pesanAdmin) ?></p>
     <?php endif; ?>
 
-    <section id="pengajuan" style="margin-bottom:30px;">
-        <h2>Pengajuan calon penghuni (<?= count($pengajuan) ?>)</h2>
-        <?php if (!$pengajuan): ?><p>Tidak ada pengajuan yang menunggu persetujuan.</p><?php endif; ?>
+    <section class="notifikasi-panel" id="daftar-notifikasi">
+        <?php if ($jumlahSemuaNotifikasi === 0): ?>
+            <div class="notifikasi-empty">✨ Tidak ada notifikasi yang perlu ditangani.</div>
+        <?php endif; ?>
+
         <?php foreach ($pengajuan as $item): ?>
-            <article class="payment-report-panel" style="padding:18px;margin:12px 0;">
-                <strong><?= hNotif($item['nama']) ?></strong>
-                <p>Kamar <?= hNotif($item['nomor_kamar'] ?? '-') ?> · <?= hNotif($item['tanggal_mulai']) ?> sampai <?= hNotif($item['tanggal_selesai']) ?></p>
-                <a class="action-button" href="kamar.php?tab=penghuni#pengajuan-masuk">Lihat pengajuan</a>
+            <article class="notifikasi-item">
+                <div class="notifikasi-icon">📅</div>
+                <div class="notifikasi-content">
+                    <div class="notifikasi-title-row">
+                        <strong>Pengajuan sewa menunggu persetujuan</strong>
+                        <span class="notifikasi-tag">Pengajuan</span>
+                    </div>
+                    <p><?= hNotif($item['nama']) ?> mengajukan kamar <?= hNotif($item['nomor_kamar'] ?? '-') ?>.</p>
+                    <small>Periode: <?= hNotif($item['tanggal_mulai']) ?> – <?= hNotif($item['tanggal_selesai']) ?></small>
+                </div>
+                <a class="notifikasi-action" href="kamar.php?tab=penghuni#pengajuan-masuk">Tinjau pengajuan</a>
             </article>
         <?php endforeach; ?>
-    </section>
 
-    <section id="pembayaran" style="margin-bottom:30px;">
-        <h2>Pembayaran menunggu verifikasi (<?= count($pembayaran) ?>)</h2>
-        <?php if (!$pembayaran): ?><p>Tidak ada pembayaran yang menunggu verifikasi.</p><?php endif; ?>
         <?php foreach ($pembayaran as $item): ?>
-            <article class="payment-report-panel" style="padding:18px;margin:12px 0;">
-                <strong><?= hNotif($item['nama']) ?></strong>
-                <p>Kamar <?= hNotif($item['nomor_kamar'] ?? '-') ?> · Rp <?= hNotif(number_format((float) $item['jumlah'], 0, ',', '.')) ?></p>
-                <small>Dikirim: <?= hNotif(date('d-m-Y H:i', strtotime($item['tanggal_upload']))) ?></small><br>
-                <a class="action-button" href="pembayaran.php">Periksa pembayaran</a>
+            <article class="notifikasi-item">
+                <div class="notifikasi-icon">💵</div>
+                <div class="notifikasi-content">
+                    <div class="notifikasi-title-row">
+                        <strong>Pembayaran menunggu verifikasi</strong>
+                        <span class="notifikasi-tag">Pembayaran</span>
+                    </div>
+                    <p><?= hNotif($item['nama']) ?> · Kamar <?= hNotif($item['nomor_kamar'] ?? '-') ?>.</p>
+                    <small>Rp <?= hNotif(number_format((float) $item['jumlah'], 0, ',', '.')) ?> · Dikirim <?= hNotif(date('d M Y, H:i', strtotime($item['tanggal_upload']))) ?></small>
+                </div>
+                <a class="notifikasi-action" href="pembayaran.php">Periksa pembayaran</a>
             </article>
         <?php endforeach; ?>
-    </section>
 
-    <section id="kritik-saran" style="margin-bottom:30px;">
-        <h2>Kritik dan saran baru (<?= count($saranKritik) ?>)</h2>
-        <?php if (!$saranKritik): ?><p>Tidak ada kritik atau saran baru.</p><?php endif; ?>
         <?php foreach ($saranKritik as $item): ?>
-            <article class="payment-report-panel" style="padding:18px;margin:12px 0;">
-                <strong><?= hNotif($item['judul']) ?></strong>
-                <p><?= hNotif($item['nama_penghuni']) ?> · <?= hNotif(ucfirst($item['jenis'])) ?><?= $item['kategori'] ? ' · ' . hNotif($item['kategori']) : '' ?></p>
-                <p style="white-space:pre-wrap;line-height:1.6;"><?= hNotif($item['isi']) ?></p>
-                <small>Dikirim: <?= hNotif(date('d-m-Y H:i', strtotime($item['tanggal_kirim']))) ?></small>
-                <form method="post" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px;">
-                    <input type="hidden" name="csrf" value="<?= hNotif(csrf_token()) ?>">
-                    <input type="hidden" name="id_saran" value="<?= (int) $item['id_saran'] ?>">
-                    <label for="status-<?= (int) $item['id_saran'] ?>">Status:</label>
-                    <select id="status-<?= (int) $item['id_saran'] ?>" name="status">
-                        <option value="diproses">Diproses</option>
-                        <option value="selesai">Selesai</option>
-                    </select>
-                    <button type="submit" class="action-button">Tandai</button>
-                </form>
+            <article class="notifikasi-item">
+                <div class="notifikasi-icon">💬</div>
+                <div class="notifikasi-content">
+                    <div class="notifikasi-title-row">
+                        <strong><?= hNotif($item['judul']) ?></strong>
+                        <span class="notifikasi-tag">Kritik & saran</span>
+                    </div>
+                    <p><?= hNotif($item['nama_penghuni']) ?> · <?= hNotif(ucfirst($item['jenis'])) ?><?= $item['kategori'] ? ' · ' . hNotif($item['kategori']) : '' ?></p>
+                    <small class="notifikasi-message"><?= hNotif($item['isi']) ?></small>
+                    <form method="post" class="notifikasi-form">
+                        <input type="hidden" name="csrf" value="<?= hNotif(csrf_token()) ?>">
+                        <input type="hidden" name="id_saran" value="<?= (int) $item['id_saran'] ?>">
+                        <select name="status" aria-label="Status kritik dan saran">
+                            <option value="diproses">Diproses</option>
+                            <option value="selesai">Selesai</option>
+                        </select>
+                        <button type="submit" class="notifikasi-action">Perbarui status</button>
+                    </form>
+                </div>
             </article>
         <?php endforeach; ?>
     </section>
