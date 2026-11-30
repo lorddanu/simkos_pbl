@@ -30,21 +30,46 @@ if ($idPenghuni) {
     $sewa = $st->fetch() ?: null;
 }
 
-// ---------- Data: pembayaran bulan ini ----------
-$periode = date('Y-m');
-$bulanIni = BULAN[(int) date('n')] . ' ' . date('Y');
-$jatuhTempo = '';
+// ---------- Tentukan periode tagihan berikutnya ----------
+$periodeSekarang = date('Y-m');
+$periode = $periodeSekarang;
+$bayarTerakhirDiterima = null;
 if ($sewa) {
-    // Tanggal jatuh tempo mengikuti tanggal mulai sewa.
-    // Jika tanggal mulai 29-31 dan bulan berjalan lebih pendek, gunakan hari terakhir bulan itu.
+    // Cari pembayaran terakhir yang sudah disetujui, termasuk pembayaran booking awal.
+    $st = $pdo->prepare(
+        "SELECT periode, COALESCE(periode_sampai, periode) AS periode_sampai
+           FROM pembayaran
+          WHERE (id_sewa = ?
+             OR id_pengajuan_sewa = (
+                 SELECT id_pengajuan FROM sewa WHERE id_sewa = ?
+             ))
+            AND status_verifikasi = 'diterima'
+          ORDER BY COALESCE(periode_sampai, periode) DESC, id_pembayaran DESC
+          LIMIT 1"
+    );
+    $st->execute([$sewa['id_sewa'], $sewa['id_sewa']]);
+    $bayarTerakhirDiterima = $st->fetch() ?: null;
+
+    // Jika sudah lunas sampai periode mendatang, tagihan berikutnya dimulai
+    // satu bulan setelah periode_sampai. Jika belum, gunakan bulan berjalan.
+    if ($bayarTerakhirDiterima && $bayarTerakhirDiterima['periode_sampai'] >= $periodeSekarang) {
+        $periode = (new DateTimeImmutable($bayarTerakhirDiterima['periode_sampai'] . '-01'))
+            ->modify('+1 month')->format('Y-m');
+    }
+}
+$tanggalPeriode = new DateTimeImmutable($periode . '-01');
+$bulanIni = BULAN[(int) $tanggalPeriode->format('n')] . ' ' . $tanggalPeriode->format('Y');
+$jatuhTempo = '';
+$hariIni = new DateTimeImmutable('today');
+if ($sewa) {
+    // Tanggal jatuh tempo mengikuti tanggal mulai sewa pada bulan tagihan berikutnya.
+    // Untuk bulan yang lebih pendek, gunakan tanggal terakhir bulan tersebut.
     $tanggalMulai = new DateTimeImmutable($sewa['tanggal_mulai']);
-    $tanggalBulanIni = new DateTimeImmutable(date('Y-m-01'));
     $hariMulai = (int) $tanggalMulai->format('j');
-    $hariTerakhirBulanIni = (int) $tanggalBulanIni->format('t');
-    $tanggalTempo = $tanggalBulanIni->setDate(
-        (int) $tanggalBulanIni->format('Y'),
-        (int) $tanggalBulanIni->format('n'),
-        min($hariMulai, $hariTerakhirBulanIni)
+    $tanggalTempo = $tanggalPeriode->setDate(
+        (int) $tanggalPeriode->format('Y'),
+        (int) $tanggalPeriode->format('n'),
+        min($hariMulai, (int) $tanggalPeriode->format('t'))
     );
     $jatuhTempo = $tanggalTempo->format('j') . ' ' .
         substr(BULAN[(int) $tanggalTempo->format('n')], 0, 3) . ' ' .
@@ -53,8 +78,7 @@ if ($sewa) {
 }
 $bayar = null;
 if ($sewa) {
-    // Pembayaran booking tetap menjadi pembayaran periode pertama setelah pengajuan
-    // dikonversi menjadi sewa aktif. Pembayaran berikutnya terhubung langsung ke id_sewa.
+    // Pembayaran yang mencakup periode tagihan berikutnya, termasuk pembayaran booking awal.
     $st = $pdo->prepare(
         'SELECT id_pembayaran, id_pengajuan_sewa, file_bukti, status_verifikasi, notifikasi_dibaca, periode, periode_sampai, jumlah_bulan
            FROM pembayaran
@@ -68,11 +92,10 @@ if ($sewa) {
     $st->execute([$sewa['id_sewa'], $sewa['id_sewa'], $periode, $periode]);
     $bayar = $st->fetch() ?: null;
 }
-$sudahUnggah = $bayar && $bayar['status_verifikasi'] !== 'ditolak'; // ditolak -> boleh unggah ulang
-$hariIni = new DateTimeImmutable('today');
-$tampilkanPengingat = $sewa
-    && (!$bayar || $bayar['status_verifikasi'] !== 'diterima')
-    && isset($mulaiPengingat) && $hariIni >= $mulaiPengingat; // tetap muncul sampai pembayaran diterima admin
+$sudahUnggah = $bayar && $bayar['status_verifikasi'] !== 'ditolak';
+$bolehUnggah = $sewa && isset($mulaiPengingat) && $hariIni >= $mulaiPengingat;
+$tampilkanPengingat = $bolehUnggah
+    && (!$bayar || $bayar['status_verifikasi'] !== 'diterima');
 $statusLabel = ['menunggu' => ['Menunggu verifikasi', 'wait'], 'diterima' => ['Lunas', 'ok'], 'ditolak' => ['Ditolak, unggah ulang', 'no']];
 [$labelStatus, $kelasStatus] = $bayar ? $statusLabel[$bayar['status_verifikasi']] : ['Belum dibayar', ''];
 
@@ -123,7 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!csrf_ok()) { http_response_code(400); exit('Permintaan tidak valid.'); }
     $aksi = $_POST['aksi'] ?? '';
 
-    if ($aksi === 'unggah' && $sewa && !$sudahUnggah) {
+    if ($aksi === 'unggah' && $sewa && !$sudahUnggah && $bolehUnggah) {
         $jumlahBulan = filter_input(INPUT_POST, 'jumlah_bulan', FILTER_VALIDATE_INT);
         if (!$jumlahBulan || $jumlahBulan < 1 || $jumlahBulan > 12) {
             $_SESSION['error'] = 'Pilih jumlah pembayaran antara 1 sampai 12 bulan.'; go('upload');
@@ -308,22 +331,25 @@ if ($idPenghuni && $page === 'feedback') {
     <?php if ($tampilkanPengingat): ?>
     <div class="card warn">
       <h2>Pengingat</h2>
-      <small>Pembayaran <?= h(BULAN[(int) date('n')]) ?> jatuh tempo <?= h($jatuhTempo) ?></small>
+      <small>Pembayaran <?= h($bulanIni) ?> jatuh tempo <?= h($jatuhTempo) ?></small>
     </div>
     <?php endif; ?>
 
     <div id="notifikasi" class="card">
-      <h2>Status pembayaran bulan ini</h2>
+      <h2>Status pembayaran periode berikutnya</h2>
       <div class="row">
-        <span><b><?= h($bulanIni) ?></b><br><?= rupiah((int) $sewa['harga_bulanan']) ?></span>
+        <span><b><?= h($bulanIni) ?></b><br><?= rupiah((int) $sewa['harga_bulanan']) ?> / bulan</span>
         <span class="badge <?= h($kelasStatus) ?>"><?= h($labelStatus) ?></span>
       </div>
     </div>
 
     <?php if ($sudahUnggah): ?>
-      <a class="btn alt" href="index.php?page=proof">Lihat bukti</a>
-    <?php else: ?>
+      <a class="btn alt" href="index.php?page=proof">Lihat bukti pembayaran</a>
+    <?php elseif ($bolehUnggah): ?>
       <a class="btn" href="index.php?page=upload"><?= $bayar ? 'Unggah ulang bukti pembayaran' : 'Unggah bukti pembayaran' ?></a>
+    <?php else: ?>
+      <div class="card"><small>Periode <?= h($bulanIni) ?> sudah terjadwal. Form pembayaran akan tersedia mulai <?= h($mulaiPengingat->format('d-m-Y')) ?> (7 hari sebelum jatuh tempo).</small></div>
+      <?php if ($bayarTerakhirDiterima): ?><a class="btn alt" href="index.php?page=proof">Lihat bukti pembayaran terakhir</a><?php endif; ?>
     <?php endif; ?>
 
     <div class="card">
@@ -366,9 +392,14 @@ if ($idPenghuni && $page === 'feedback') {
     </section>
     <a class="btn alt" href="index.php?page=dash">Kembali ke Dashboard</a>
 
+  <?php elseif ($page === 'upload' && !$bolehUnggah): ?>
+    <h2 class="t">Pembayaran belum tersedia</h2>
+    <p class="s">Pembayaran periode <?= h($bulanIni) ?> dapat diunggah mulai <?= h($mulaiPengingat->format('d-m-Y')) ?>, yaitu tujuh hari sebelum jatuh tempo <?= h($jatuhTempo) ?>.</p>
+    <a class="btn alt" href="index.php?page=dash">Kembali ke Dashboard</a>
+
   <?php elseif ($page === 'upload'): ?>
     <h2 class="t">Unggah bukti pembayaran</h2>
-    <p class="s">Mulai <?= h($bulanIni) ?> · Harga per bulan <?= rupiah((int) $sewa['harga_bulanan']) ?></p>
+    <p class="s">Periode <?= h($bulanIni) ?> · Harga per bulan <?= rupiah((int) $sewa['harga_bulanan']) ?></p>
     <form method="post" enctype="multipart/form-data" class="form">
       <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
       <input type="hidden" name="aksi" value="unggah">
@@ -400,7 +431,7 @@ if ($idPenghuni && $page === 'feedback') {
 
   <?php elseif ($page === 'proof'): ?>
     <h2 class="t">Bukti pembayaran</h2>
-    <p class="s"><?= h($bulanIni) ?> - <?= h($labelStatus) ?></p>
+    <p class="s">Periode <?= h($bayar['periode']) ?><?= $bayar['periode_sampai'] && $bayar['periode_sampai'] !== $bayar['periode'] ? ' sampai ' . h($bayar['periode_sampai']) : '' ?> - <?= h($labelStatus) ?></p>
     <?php
       // Bukti pembayaran booking tersimpan di calon_penghuni/uploads,
       // sedangkan pembayaran bulanan penghuni tersimpan di penghuni/uploads.
