@@ -131,7 +131,7 @@ function current_user(): ?array
         "SELECT a.id_akun, a.email,
                 CASE
                     WHEN a.role = 'admin' THEN 'admin'
-                    WHEN p.status = 'aktif' AND EXISTS (
+                    WHEN EXISTS (
                         SELECT 1 FROM sewa s
                          WHERE s.id_penghuni = a.id_penghuni
                            AND (s.tanggal_selesai IS NULL OR s.tanggal_selesai >= CURRENT_DATE)
