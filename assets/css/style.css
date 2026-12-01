@@ -425,3 +425,15 @@ body:not(.auth){min-height:100vh;min-height:100dvh;align-items:center}
   z-index:1;
   flex:none;
 }
+
+/* Tata letak desktop untuk halaman penghuni dan autentikasi. */
+@media (min-width: 768px) {
+  body:not(.auth) { min-height:100vh; min-height:100dvh; align-items:flex-start; padding:0; }
+  body:not(.auth) > .phone { width:100%; max-width:none; min-height:100vh; height:auto; max-height:none; border-radius:0; overflow:visible; box-shadow:none; }
+  body:not(.auth) > .phone > header { min-height:88px; padding:18px clamp(28px, 5vw, 72px); border-radius:0 0 22px 22px; }
+  body:not(.auth) > .phone > main { width:min(100%, 1060px); min-height:calc(100vh - 170px); margin:0 auto; padding:36px 32px 120px; overflow:visible; gap:20px; }
+  body:not(.auth) > .phone > nav { width:100%; margin:0; border-radius:18px 18px 0 0; }
+  body.auth { padding:40px 24px; }
+  .auth-wrap { max-width:460px; }
+  .auth-card { padding:34px 36px; }
+}

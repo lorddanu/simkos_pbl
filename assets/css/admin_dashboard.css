@@ -2425,3 +2425,16 @@ body.admin-app:has(#pembayaran) .admin-main{
  .notifikasi-title-row strong{font-size:12px}
  .notifikasi-tag{font-size:9px}
 }
+
+/* Kanvas admin dan statistik ditata untuk layar desktop. */
+@media (min-width: 768px) {
+  html:has(body.admin-app), html:has(body.admin-dashboard) { background:#f5f4fb; }
+  body.admin-app, body.admin-dashboard { width:100%; max-width:none; min-height:100vh; margin:0; border-radius:0; box-shadow:none; }
+  .admin-app .admin-header, .admin-dashboard .admin-header { height:90px; padding:0 clamp(32px,5vw,72px); border-radius:0 0 22px 22px; }
+  .admin-app .admin-main, .admin-dashboard .admin-main { width:min(100%,1100px); margin:0 auto; padding:36px 32px 120px; }
+  .admin-app .bottom-nav, .admin-dashboard .bottom-nav { width:100%; border-radius:18px 18px 0 0; }
+  .admin-app .stats-grid, .admin-dashboard .stats-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
+  .admin-app .dashboard-columns, .admin-dashboard .dashboard-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; align-items:start; }
+  .admin-app .dashboard-columns .panel, .admin-dashboard .dashboard-columns .panel { margin-bottom:0; }
+  .admin-app .page-title, .admin-dashboard .page-title { font-size:28px; margin-bottom:24px; }
+}
