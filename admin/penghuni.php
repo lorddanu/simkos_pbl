@@ -66,8 +66,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$dataLama) {
                 throw new RuntimeException('Data penghuni tidak ditemukan.');
             }
-            $pdo->prepare('UPDATE penghuni SET nama = ?, kontak = ? WHERE id_penghuni = ?')
-                ->execute([$nama, $kontak !== '' ? $kontak : null, $idPenghuni]);
+            $pdo->prepare(
+                "UPDATE penghuni p
+                    SET nama = ?, kontak = ?,
+                        status = CASE
+                            WHEN EXISTS (
+                                SELECT 1 FROM sewa s
+                                 WHERE s.id_penghuni = p.id_penghuni
+                                   AND (s.tanggal_selesai IS NULL OR s.tanggal_selesai >= CURRENT_DATE)
+                            ) THEN 'aktif'
+                            ELSE 'nonaktif'
+                        END
+                  WHERE p.id_penghuni = ?"
+            )->execute([$nama, $kontak !== '' ? $kontak : null, $idPenghuni]);
 
             $pdo->prepare('UPDATE akun SET nama = ?, email = ? WHERE id_penghuni = ?')
                 ->execute([$nama, $email, $idPenghuni]);
@@ -133,6 +144,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
 
+            // Sinkronkan status dengan seluruh riwayat sewa setelah perubahan profil/kamar.
+            $pdo->prepare(
+                "UPDATE penghuni p
+                    SET status = CASE
+                        WHEN EXISTS (
+                            SELECT 1 FROM sewa s
+                             WHERE s.id_penghuni = p.id_penghuni
+                               AND (s.tanggal_selesai IS NULL OR s.tanggal_selesai >= CURRENT_DATE)
+                        ) THEN 'aktif'
+                        ELSE 'nonaktif'
+                    END
+                  WHERE p.id_penghuni = ?"
+            )->execute([$idPenghuni]);
+
             $pdo->commit();
             $_SESSION['flash_penghuni'] = 'Data penghuni berhasil diperbarui.';
         } catch (Throwable $e) {
@@ -184,18 +209,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->prepare('UPDATE sewa SET tanggal_selesai = ? WHERE id_sewa = ?')
                 ->execute([$tanggalSelesai, $sewaAktif['id_sewa']]);
 
-            $cekSewaLain = $pdo->prepare(
-                'SELECT COUNT(*) FROM sewa
-                  WHERE id_penghuni = ?
-                    AND (tanggal_selesai IS NULL OR tanggal_selesai >= CURRENT_DATE)
-                    AND id_sewa <> ?'
-            );
-            $cekSewaLain->execute([$idPenghuni, $sewaAktif['id_sewa']]);
-
-            if ((int) $cekSewaLain->fetchColumn() === 0) {
-                $pdo->prepare("UPDATE penghuni SET status = 'nonaktif' WHERE id_penghuni = ?")
-                    ->execute([$idPenghuni]);
-            }
+            // Status mengikuti semua sewa yang masih berlaku, termasuk sewa yang baru diakhiri
+            // apabila tanggal selesai adalah hari ini (tanggal selesai bersifat inklusif).
+            $pdo->prepare(
+                "UPDATE penghuni p
+                    SET status = CASE
+                        WHEN EXISTS (
+                            SELECT 1 FROM sewa s
+                             WHERE s.id_penghuni = p.id_penghuni
+                               AND (s.tanggal_selesai IS NULL OR s.tanggal_selesai >= CURRENT_DATE)
+                        ) THEN 'aktif'
+                        ELSE 'nonaktif'
+                    END
+                  WHERE p.id_penghuni = ?"
+            )->execute([$idPenghuni]);
 
             // Status kamar tidak otomatis dikosongkan; admin perlu memastikan penghuni sudah keluar.
             $pdo->commit();
@@ -238,7 +265,6 @@ if (!$penghuni) {
 }
 
 $sewaAktif = $penghuni['id_sewa'] &&
-    $penghuni['status_penghuni'] === 'aktif' &&
     ($penghuni['tanggal_selesai'] === null || $penghuni['tanggal_selesai'] >= date('Y-m-d'));
 
 $kamarList = $pdo->query(
@@ -316,8 +342,8 @@ include __DIR__ . '/../includes/header.php';
 
         <label>Status Penghuni</label>
         <div class="penghuni-status-options">
-          <label><input type="radio" name="status_tampilan" value="aktif" <?= $penghuni['status_penghuni'] === 'aktif' ? 'checked' : '' ?> disabled> Aktif</label>
-          <label><input type="radio" name="status_tampilan" value="nonaktif" <?= $penghuni['status_penghuni'] === 'nonaktif' ? 'checked' : '' ?> disabled> Nonaktif</label>
+          <label><input type="radio" name="status_tampilan" value="aktif" <?= $sewaAktif ? 'checked' : '' ?> disabled> Aktif</label>
+          <label><input type="radio" name="status_tampilan" value="nonaktif" <?= !$sewaAktif ? 'checked' : '' ?> disabled> Nonaktif</label>
         </div>
         <small class="penghuni-hint">Status berubah otomatis menjadi nonaktif setelah riwayat sewa terakhir diakhiri.</small>
 
