@@ -437,3 +437,9 @@ body:not(.auth){min-height:100vh;min-height:100dvh;align-items:center}
   .auth-wrap { max-width:460px; }
   .auth-card { padding:34px 36px; }
 }
+/* Scroll dokumen penuh untuk seluruh halaman penghuni pada desktop. */
+@media (min-width: 768px) {
+  html, body:not(.auth) { height:auto; overflow-x:hidden; overflow-y:auto; }
+  body:not(.auth) > .phone { display:flex; height:auto; min-height:100vh; min-height:100dvh; }
+  body:not(.auth) > .phone > main { flex:0 0 auto; height:auto; }
+}

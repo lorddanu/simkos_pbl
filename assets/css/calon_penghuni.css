@@ -440,3 +440,9 @@ body.calon-body{
   .calon-nav a { font-size:13px; }
   .calon-nav a svg { width:24px; height:24px; }
 }
+/* Biarkan isi halaman calon penghuni menentukan tinggi dokumen pada desktop. */
+@media (min-width: 768px) {
+  html:has(.calon-body), body.calon-body { height:auto; overflow-x:hidden; overflow-y:auto; }
+  .calon-body .phone { display:flex; height:auto; min-height:100vh; min-height:100dvh; overflow:visible; }
+  .calon-body .calon-main { flex:0 0 auto; height:auto; min-height:calc(100vh - 165px); overflow:visible; }
+}

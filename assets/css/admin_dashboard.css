@@ -2438,3 +2438,8 @@ body.admin-app:has(#pembayaran) .admin-main{
   .admin-app .dashboard-columns .panel, .admin-dashboard .dashboard-columns .panel { margin-bottom:0; }
   .admin-app .page-title, .admin-dashboard .page-title { font-size:28px; margin-bottom:24px; }
 }
+/* Scroll dokumen admin tetap aktif meski navigasi bawah menempel di layar. */
+@media (min-width: 768px) {
+  html:has(body.admin-app), html:has(body.admin-dashboard), body.admin-app, body.admin-dashboard { height:auto; overflow-x:hidden; overflow-y:auto; }
+  .admin-app .admin-main, .admin-dashboard .admin-main { height:auto; min-height:calc(100vh - 90px); overflow:visible; }
+}
