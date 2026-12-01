@@ -93,25 +93,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $cekKamar = $pdo->prepare(
                     "SELECT k.status,
-                            EXISTS (
-                                SELECT 1 FROM sewa s
-                                 WHERE s.id_kamar = k.id_kamar
-                                   AND (s.tanggal_selesai IS NULL OR s.tanggal_selesai >= CURRENT_DATE)
-                            ) AS sedang_ditempati,
-                            EXISTS (
-                                SELECT 1 FROM pengajuan_sewa ps
-                                 WHERE ps.id_kamar = k.id_kamar
-                                   AND ps.status IN ('menunggu_persetujuan', 'menunggu_pembayaran', 'menunggu_verifikasi', 'pembayaran_ditolak')
-                            ) AS ada_pengajuan
+                            (SELECT COUNT(*) FROM sewa s
+                              WHERE s.id_kamar = k.id_kamar
+                                AND (s.tanggal_selesai IS NULL OR s.tanggal_selesai >= CURRENT_DATE)) AS sedang_ditempati,
+                            (SELECT COUNT(*) FROM pengajuan_sewa ps
+                              WHERE ps.id_kamar = k.id_kamar
+                                AND ps.status IN ('menunggu_persetujuan', 'menunggu_pembayaran', 'menunggu_verifikasi', 'pembayaran_ditolak')) AS ada_pengajuan
                        FROM kamar k
                       WHERE k.id_kamar = ?
-                      FOR UPDATE"
+                      FOR UPDATE OF k"
                 );
                 $cekKamar->execute([$idKamarBaru]);
                 $kamarTujuan = $cekKamar->fetch();
 
                 if (!$kamarTujuan || $kamarTujuan['status'] !== 'kosong' ||
-                    $kamarTujuan['sedang_ditempati'] || $kamarTujuan['ada_pengajuan']) {
+                    (int) $kamarTujuan['sedang_ditempati'] > 0 || (int) $kamarTujuan['ada_pengajuan'] > 0) {
                     throw new RuntimeException('Kamar yang dipilih tidak tersedia. Pilih kamar kosong tanpa pengajuan aktif.');
                 }
 
