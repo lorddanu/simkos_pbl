@@ -37,13 +37,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $idKamarBaru = filter_var($_POST['id_kamar'] ?? null, FILTER_VALIDATE_INT);
         $tanggalMulai = trim($_POST['tanggal_mulai'] ?? '');
 
-        $tanggalValid = DateTime::createFromFormat('!Y-m-d', $tanggalMulai);
-        $hariIni = new DateTime('today');
-
         if ($nama === '' || mb_strlen($nama) > 100 || !filter_var($email, FILTER_VALIDATE_EMAIL) ||
-            mb_strlen($email) > 100 || mb_strlen($kontak) > 20 ||
-            !$tanggalValid || $tanggalValid->format('Y-m-d') !== $tanggalMulai || $tanggalValid > $hariIni) {
-            $_SESSION['flash_penghuni'] = 'Periksa kembali nama, email, nomor handphone, dan tanggal mulai sewa.';
+            mb_strlen($email) > 100 || mb_strlen($kontak) > 20) {
+            $_SESSION['flash_penghuni'] = 'Periksa kembali nama, email, dan nomor handphone.';
             kembaliKePenghuni($idPenghuni);
         }
 
@@ -70,23 +66,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$dataLama) {
                 throw new RuntimeException('Data penghuni tidak ditemukan.');
             }
-            if (!$dataLama['id_sewa']) {
-                throw new RuntimeException('Penghuni ini tidak memiliki riwayat sewa aktif. Data pribadi tidak dapat mengubah kamar atau tanggal sewa dari halaman ini.');
-            }
-            if (!$idKamarBaru) {
-                throw new RuntimeException('Silakan pilih kamar.');
-            }
-
             $pdo->prepare('UPDATE penghuni SET nama = ?, kontak = ? WHERE id_penghuni = ?')
                 ->execute([$nama, $kontak !== '' ? $kontak : null, $idPenghuni]);
 
             $pdo->prepare('UPDATE akun SET nama = ?, email = ? WHERE id_penghuni = ?')
                 ->execute([$nama, $email, $idPenghuni]);
 
-            $idKamarLama = (int) $dataLama['id_kamar'];
-            $idSewaAktif = (int) $dataLama['id_sewa'];
+            // Jika penghuni sudah tidak aktif, hanya data profil yang dapat diubah.
+            if ($dataLama['id_sewa']) {
+                $tanggalValid = DateTime::createFromFormat('!Y-m-d', $tanggalMulai);
+                $hariIni = new DateTime('today');
+                if (!$idKamarBaru || !$tanggalValid || $tanggalValid->format('Y-m-d') !== $tanggalMulai || $tanggalValid > $hariIni) {
+                    throw new RuntimeException('Pilih kamar dan tanggal mulai sewa yang valid.');
+                }
 
-            if ($idKamarBaru !== $idKamarLama) {
+                $idKamarLama = (int) $dataLama['id_kamar'];
+                $idSewaAktif = (int) $dataLama['id_sewa'];
+
+                if ($idKamarBaru !== $idKamarLama) {
                 if ($tanggalMulai <= $dataLama['tanggal_mulai']) {
                     throw new RuntimeException('Jika pindah kamar, tanggal mulai sewa baru harus setelah tanggal mulai sewa sebelumnya agar riwayat lama tetap tersimpan.');
                 }
@@ -130,9 +127,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $pdo->prepare("UPDATE kamar SET status = 'terisi' WHERE id_kamar = ?")
                     ->execute([$idKamarBaru]);
-            } else {
-                $pdo->prepare('UPDATE sewa SET tanggal_mulai = ? WHERE id_sewa = ?')
-                    ->execute([$tanggalMulai, $idSewaAktif]);
+                } else {
+                    $pdo->prepare('UPDATE sewa SET tanggal_mulai = ? WHERE id_sewa = ?')
+                        ->execute([$tanggalMulai, $idSewaAktif]);
+                }
             }
 
             $pdo->commit();
