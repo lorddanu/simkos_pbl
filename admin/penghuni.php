@@ -238,6 +238,7 @@ if (!$penghuni) {
 }
 
 $sewaAktif = $penghuni['id_sewa'] &&
+    $penghuni['status_penghuni'] === 'aktif' &&
     ($penghuni['tanggal_selesai'] === null || $penghuni['tanggal_selesai'] >= date('Y-m-d'));
 
 $kamarList = $pdo->query(
