@@ -43,17 +43,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $notice = 'Jika email terdaftar, instruksi pemulihan akan tersedia.';
             } else {
                 $kode = (string) random_int(100000, 999999);
-                $_SESSION['password_reset'] = [
-                    'email' => $akun['email'],
-                    'otp_hash' => password_hash($kode, PASSWORD_DEFAULT),
-                    'demo_code' => $kode,
-                    'expires_at' => time() + 600,
-                    'resend_after' => time() + 30,
-                    'attempts' => 0,
-                    'verified_until' => 0,
-                ];
-                header('Location: lupa_password.php?langkah=otp');
-                exit;
+                if (kirim_email_otp($akun['email'], $kode)) {
+                    $_SESSION['password_reset'] = [
+                        'email' => $akun['email'],
+                        'otp_hash' => password_hash($kode, PASSWORD_DEFAULT),
+                        'expires_at' => time() + 600,
+                        'resend_after' => time() + 30,
+                        'attempts' => 0,
+                        'verified_until' => 0,
+                    ];
+                    header('Location: lupa_password.php?langkah=otp');
+                    exit;
+                }
+                $error = 'Email OTP gagal dikirim. Periksa konfigurasi email atau coba lagi nanti.';
             }
         }
     } elseif ($aksi === 'kirim_ulang') {
@@ -66,16 +68,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Tunggu beberapa detik sebelum meminta kode baru.';
         } else {
             $kode = (string) random_int(100000, 999999);
-            $reset['otp_hash'] = password_hash($kode, PASSWORD_DEFAULT);
-            $reset['demo_code'] = $kode;
-            $reset['expires_at'] = time() + 600;
-            $reset['resend_after'] = time() + 30;
-            $reset['attempts'] = 0;
-            $reset['verified_until'] = 0;
-            $_SESSION['password_reset'] = $reset;
-            $_SESSION['password_reset_notice'] = 'Kode OTP simulasi baru berhasil dibuat.';
-            header('Location: lupa_password.php?langkah=otp');
-            exit;
+            if (kirim_email_otp($reset['email'], $kode)) {
+                $reset['otp_hash'] = password_hash($kode, PASSWORD_DEFAULT);
+                $reset['expires_at'] = time() + 600;
+                $reset['resend_after'] = time() + 30;
+                $reset['attempts'] = 0;
+                $reset['verified_until'] = 0;
+                $_SESSION['password_reset'] = $reset;
+                $_SESSION['password_reset_notice'] = 'Kode OTP baru telah dikirim ke email Anda.';
+                header('Location: lupa_password.php?langkah=otp');
+                exit;
+            }
+            $error = 'Email OTP gagal dikirim. Silakan coba lagi nanti.';
         }
     } elseif ($aksi === 'ganti_email') {
         unset($_SESSION['password_reset']);
@@ -100,7 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Kode OTP tidak sesuai. Periksa kembali kode Anda.';
         } else {
             $reset['verified_until'] = time() + 600;
-            unset($reset['otp_hash'], $reset['demo_code']);
+            unset($reset['otp_hash']);
             $_SESSION['password_reset'] = $reset;
             header('Location: lupa_password.php?langkah=baru');
             exit;
@@ -152,7 +156,7 @@ $emailTampil = is_array($reset) ? (string) ($reset['email'] ?? '') : $email;
   <section class="auth-card recovery-card">
     <?php if ($langkah === 'email'): ?>
       <h1>Lupa Kata Sandi</h1>
-      <p class="recovery-description">Masukkan email pemulihan Anda. Kode OTP simulasi akan ditampilkan di halaman berikutnya.</p>
+      <p class="recovery-description">Masukkan email pemulihan Anda. Kami akan mengirimkan kode verifikasi ke alamat email tersebut.</p>
       <?php if ($notice): ?><p class="ok" role="status"><?= h($notice) ?></p><?php endif; ?>
       <?php if ($error): ?><p class="err" role="alert"><?= h($error) ?></p><?php endif; ?>
       <form method="post" class="recovery-form">
@@ -166,7 +170,7 @@ $emailTampil = is_array($reset) ? (string) ($reset['email'] ?? '') : $email;
     <?php elseif ($langkah === 'otp'): ?>
       <h1>Verifikasi OTP</h1>
       <p class="recovery-description">Masukkan 6 digit kode OTP untuk <?= h($emailTampil) ?>.</p>
-      <p class="recovery-demo-code" role="status">Kode OTP simulasi: <strong><?= h((string) ($reset['demo_code'] ?? '')) ?></strong><small>Kode ini hanya untuk demonstrasi lokal, tidak dikirim melalui email.</small></p>
+      <p class="recovery-description">Kode verifikasi berlaku selama 10 menit. Periksa juga folder spam jika email belum terlihat.</p>
       <?php if ($notice): ?><p class="ok" role="status"><?= h($notice) ?></p><?php endif; ?>
       <?php if ($error): ?><p class="err" role="alert"><?= h($error) ?></p><?php endif; ?>
       <form method="post" class="recovery-form" id="otp-form">
