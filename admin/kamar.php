@@ -202,15 +202,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['aksi_akhiri_sewa'])) 
             // Admin mengubahnya menjadi 'kosong' setelah penghuni benar-benar keluar.
 
             $st = $pdo->prepare(
-                "SELECT COUNT(*) FROM sewa
-                  WHERE id_penghuni = ?
-                    AND (tanggal_selesai IS NULL OR tanggal_selesai >= CURRENT_DATE)
-                    AND id_sewa <> ?"
+                "UPDATE penghuni p
+                    SET status = CASE
+                        WHEN EXISTS (
+                            SELECT 1 FROM sewa s
+                             WHERE s.id_penghuni = p.id_penghuni
+                               AND (s.tanggal_selesai IS NULL OR s.tanggal_selesai >= CURRENT_DATE)
+                        ) THEN 'aktif'
+                        ELSE 'nonaktif'
+                    END
+                  WHERE p.id_penghuni = ?"
             );
-            $st->execute([(int) $sewa['id_penghuni'], $idSewa]);
-            if ((int) $st->fetchColumn() === 0) {
-                $pdo->prepare("UPDATE penghuni SET status = 'nonaktif' WHERE id_penghuni = ?")->execute([(int) $sewa['id_penghuni']]);
-            }
+            $st->execute([(int) $sewa['id_penghuni']]);
 
             $pdo->commit();
             $_SESSION['flash_admin'] = 'Sewa berhasil diakhiri. Riwayat pembayaran dan data penghuni tetap disimpan.';
@@ -321,8 +324,7 @@ $penghuniAktif = $pdo->query(
     "SELECT s.id_sewa, s.id_kamar, p.id_penghuni, p.nama, a.email, k.nomor_kamar, s.tanggal_mulai
        FROM sewa s JOIN penghuni p USING (id_penghuni)
        JOIN akun a USING (id_penghuni) JOIN kamar k USING (id_kamar)
-      WHERE p.status = 'aktif'
-        AND (s.tanggal_selesai IS NULL OR s.tanggal_selesai >= CURRENT_DATE)
+      WHERE (s.tanggal_selesai IS NULL OR s.tanggal_selesai >= CURRENT_DATE)
       ORDER BY p.nama"
 )->fetchAll();
 
