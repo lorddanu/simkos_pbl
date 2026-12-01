@@ -321,7 +321,8 @@ $penghuniAktif = $pdo->query(
     "SELECT s.id_sewa, s.id_kamar, p.id_penghuni, p.nama, a.email, k.nomor_kamar, s.tanggal_mulai
        FROM sewa s JOIN penghuni p USING (id_penghuni)
        JOIN akun a USING (id_penghuni) JOIN kamar k USING (id_kamar)
-      WHERE s.tanggal_selesai IS NULL OR s.tanggal_selesai >= CURRENT_DATE
+      WHERE p.status = 'aktif'
+        AND (s.tanggal_selesai IS NULL OR s.tanggal_selesai >= CURRENT_DATE)
       ORDER BY p.nama"
 )->fetchAll();
 
