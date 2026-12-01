@@ -19,14 +19,28 @@ $jumlahKamarKosong = (int) $pdo->query(
 )->fetchColumn();
 $jumlahMenunggu = (int) $pdo->query("SELECT COUNT(*) FROM pembayaran WHERE status_verifikasi = 'menunggu'")->fetchColumn();
 $jumlahLunasBulanIni = (int) $pdo->query("SELECT COUNT(*) FROM pembayaran WHERE status_verifikasi = 'diterima' AND tanggal_upload >= date_trunc('month', CURRENT_DATE)")->fetchColumn();
+// Jatuh tempo bulanan mengikuti tanggal mulai sewa masing-masing penghuni.
+ // Tanggal 29/30/31 disesuaikan ke hari terakhir pada bulan yang lebih pendek.
+ // Penghuni baru dihitung terlambat setelah tanggal jatuh tempo terlewati.
 $jumlahTerlambat = (int) $pdo->query(
     "SELECT COUNT(*) FROM sewa s
       WHERE s.tanggal_mulai <= CURRENT_DATE
         AND (s.tanggal_selesai IS NULL OR s.tanggal_selesai >= CURRENT_DATE)
+        AND CURRENT_DATE > make_date(
+            EXTRACT(YEAR FROM CURRENT_DATE)::int,
+            EXTRACT(MONTH FROM CURRENT_DATE)::int,
+            LEAST(
+                EXTRACT(DAY FROM s.tanggal_mulai)::int,
+                EXTRACT(DAY FROM (date_trunc('month', CURRENT_DATE) + INTERVAL '1 month - 1 day'))::int
+            )
+        )
         AND NOT EXISTS (
-            SELECT 1 FROM pembayaran p WHERE p.id_sewa = s.id_sewa
-              AND p.periode = to_char(CURRENT_DATE, 'YYYY-MM')
-              AND p.status_verifikasi IN ('menunggu', 'diterima')
+            SELECT 1 FROM pembayaran p
+             WHERE (p.id_sewa = s.id_sewa
+                    OR (s.id_pengajuan IS NOT NULL AND p.id_pengajuan_sewa = s.id_pengajuan))
+               AND p.periode <= to_char(CURRENT_DATE, 'YYYY-MM')
+               AND COALESCE(p.periode_sampai, p.periode) >= to_char(CURRENT_DATE, 'YYYY-MM')
+               AND p.status_verifikasi IN ('menunggu', 'diterima')
         )"
 )->fetchColumn();
 $aktivitas = $pdo->query(
@@ -57,10 +71,21 @@ $penghuniTerlambat = $pdo->query(
        LEFT JOIN akun a USING (id_penghuni)
       WHERE s.tanggal_mulai <= CURRENT_DATE
         AND (s.tanggal_selesai IS NULL OR s.tanggal_selesai >= CURRENT_DATE)
+        AND CURRENT_DATE > make_date(
+            EXTRACT(YEAR FROM CURRENT_DATE)::int,
+            EXTRACT(MONTH FROM CURRENT_DATE)::int,
+            LEAST(
+                EXTRACT(DAY FROM s.tanggal_mulai)::int,
+                EXTRACT(DAY FROM (date_trunc('month', CURRENT_DATE) + INTERVAL '1 month - 1 day'))::int
+            )
+        )
         AND NOT EXISTS (
-            SELECT 1 FROM pembayaran pb WHERE pb.id_sewa = s.id_sewa
-              AND pb.periode = to_char(CURRENT_DATE, 'YYYY-MM')
-              AND pb.status_verifikasi IN ('menunggu', 'diterima')
+            SELECT 1 FROM pembayaran pb
+             WHERE (pb.id_sewa = s.id_sewa
+                    OR (s.id_pengajuan IS NOT NULL AND pb.id_pengajuan_sewa = s.id_pengajuan))
+               AND pb.periode <= to_char(CURRENT_DATE, 'YYYY-MM')
+               AND COALESCE(pb.periode_sampai, pb.periode) >= to_char(CURRENT_DATE, 'YYYY-MM')
+               AND pb.status_verifikasi IN ('menunggu', 'diterima')
         )
       ORDER BY s.tanggal_mulai LIMIT 3"
 )->fetchAll();
@@ -133,7 +158,7 @@ include __DIR__ . '/../includes/header.php';
                 <?php endforeach; ?>
                 <?php foreach ($penghuniTerlambat as $penghuni): ?>
                     <article class="attention-item">
-                        <div class="activity-copy"><strong>Kamar <?= h($penghuni['nomor_kamar']) ?></strong><small><?= h($penghuni['nama']) ?> belum ada bukti transfer</small></div>
+                        <div class="activity-copy"><strong>Kamar <?= h($penghuni['nomor_kamar']) ?></strong><small><?= h($penghuni['nama']) ?> belum ada bukti pembayaran setelah jatuh tempo</small></div>
                         <span class="status late">Terlambat</span>
                     </article>
                 <?php endforeach; ?>
