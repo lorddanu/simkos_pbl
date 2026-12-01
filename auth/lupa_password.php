@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . '/../database/helpers.php';
+require_once __DIR__ . '/../database/mailer.php';
 
 if (current_user()) {
     header('Location: ../index.php');
