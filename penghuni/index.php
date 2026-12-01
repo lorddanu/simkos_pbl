@@ -399,35 +399,108 @@ if ($idPenghuni && $page === 'feedback') {
     <a class="btn alt" href="index.php?page=dash">Kembali ke Dashboard</a>
 
   <?php elseif ($page === 'upload'): ?>
-    <h2 class="t">Unggah bukti pembayaran</h2>
-    <p class="s">Periode <?= h($bulanIni) ?> · Harga per bulan <?= rupiah((int) $sewa['harga_bulanan']) ?></p>
-    <form method="post" enctype="multipart/form-data" class="form">
+    <style>
+      .tenant-payment-upload{display:flex;flex-direction:column;gap:9px;padding:0 4px 14px}
+      .tenant-payment-upload .upload-heading h2{color:var(--p);font-size:20px;line-height:1.2;margin:0}
+      .tenant-payment-upload .upload-heading p{font-size:12px;color:var(--p);margin:3px 0 0}
+      .tenant-payment-upload .payment-card,.tenant-payment-upload .duration-card,.tenant-payment-upload .cost-card{background:var(--p);color:#fff;border-radius:12px;padding:11px}
+      .tenant-payment-upload .monthly-price{font-size:17px;white-space:nowrap}
+      .tenant-payment-upload .monthly-price small{font-size:10px}
+      .tenant-payment-upload .date-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:7px}
+      .tenant-payment-upload .date-row label{color:#fff;font-size:9px;line-height:1.3}
+      .tenant-payment-upload .date-row input{display:block;width:100%;min-width:0;box-sizing:border-box;margin-top:4px;padding:7px 5px;border:0;border-radius:7px;background:#f2f0ff;color:#241f45;font:400 10px Poppins,sans-serif}
+      .tenant-payment-upload .duration-card{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px}
+      .tenant-payment-upload .duration-card label{color:#fff}
+      .tenant-payment-upload .stepper{display:flex;align-items:center;gap:13px}
+      .tenant-payment-upload .stepper button{width:26px;height:26px;border:0;border-radius:50%;background:#fff;color:var(--p);font-weight:700;font-size:17px;cursor:pointer}
+      .tenant-payment-upload .stepper output{min-width:14px;text-align:center;font-weight:600}
+      .tenant-payment-upload .cost-card{font-size:10px}
+      .tenant-payment-upload .cost-row{display:flex;justify-content:space-between;gap:10px}
+      .tenant-payment-upload .cost-card hr{border:0;border-top:1px solid rgba(255,255,255,.65);margin:9px 0}
+      .tenant-payment-upload .cost-row.total-row{font-size:12px}
+      .tenant-payment-upload .cost-card>small{display:block;font-size:8px;font-style:italic;opacity:.85;margin-top:5px}
+      .tenant-payment-upload .field-label{font-size:11px;color:var(--p);margin:0 2px -4px}
+      .tenant-payment-upload .proof-picker{min-height:82px;border:1px dashed #8e83dc;border-radius:9px;background:#f4f2ff;color:var(--p);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;text-align:center;font-size:11px}
+      .tenant-payment-upload .proof-picker small{font-size:9px;font-weight:400}
+      .tenant-payment-upload .proof-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+      .tenant-payment-upload .bottom-action{padding:4px 0 0;margin-top:5px}
+      .tenant-payment-upload .bottom-action .btn{width:100%;font-size:12px;padding:12px}
+      .tenant-payment-upload .err{margin:0}
+    </style>
+    <form method="post" enctype="multipart/form-data" class="tenant-payment-upload">
       <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
       <input type="hidden" name="aksi" value="unggah">
-      <label for="jumlah_bulan">Jumlah bulan yang dibayar</label>
-      <input type="number" id="jumlah_bulan" name="jumlah_bulan" min="1" max="12" value="1" required>
-      <p class="payment-total-preview">Total pembayaran: <strong id="totalBayar"><?= rupiah((int) $sewa['harga_bulanan']) ?></strong></p>
-      <label for="bukti">Foto bukti transfer (JPG, PNG, WebP, maks. 2 MB)</label>
-      <input type="file" id="bukti" name="bukti" accept="image/jpeg,image/png,image/webp">
-      <img id="pratinjau" alt="" hidden>
+      <div class="upload-heading">
+        <h2>Unggah Bukti Pembayaran</h2>
+        <p>Kamar <?= h($sewa['nomor_kamar']) ?> · Periode <?= h($bulanIni) ?></p>
+      </div>
+      <section class="payment-card">
+        <strong class="monthly-price"><?= rupiah((int) $sewa['harga_bulanan']) ?><small>/bulan</small></strong>
+        <div class="date-row">
+          <label>Jatuh Tempo
+            <input type="date" value="<?= h($tanggalTempo->format('Y-m-d')) ?>" readonly>
+          </label>
+          <label>Masa Pembayaran Sampai
+            <input type="date" id="tanggal-akhir-bayar" value="<?= h($tanggalTempo->modify('+1 month')->format('Y-m-d')) ?>" readonly>
+          </label>
+        </div>
+      </section>
+      <section class="duration-card">
+        <label for="jumlah_bulan">Jumlah Bulan yang Ingin Dibayar</label>
+        <div class="stepper">
+          <button type="button" id="kurangi-bulan" aria-label="Kurangi bulan">−</button>
+          <output id="jumlah-bulan-label">1</output>
+          <button type="button" id="tambah-bulan" aria-label="Tambah bulan">+</button>
+        </div>
+        <input type="hidden" id="jumlah_bulan" name="jumlah_bulan" value="1">
+      </section>
+      <section class="cost-card">
+        <div class="cost-row"><span>Sewa Kamar</span><span id="rincian-sewa"><?= rupiah((int) $sewa['harga_bulanan']) ?> × 1 bulan</span></div>
+        <hr>
+        <div class="cost-row total-row"><strong>Total Tagihan</strong><strong id="total-tagihan"><?= rupiah((int) $sewa['harga_bulanan']) ?></strong></div>
+        <small>Total tagihan dan masa pembayaran akan disesuaikan berdasarkan jumlah bulan yang dipilih.</small>
+      </section>
+      <label class="field-label" for="bukti">Bukti Transfer (wajib)</label>
+      <label class="proof-picker" for="bukti">
+        <strong id="proof-label">Ketuk untuk unggah foto</strong>
+        <small>Wajib · JPG, PNG, WebP maksimal 2 MB</small>
+      </label>
+      <input class="proof-input" type="file" id="bukti" name="bukti" required accept="image/jpeg,image/png,image/webp">
       <?php if ($error): ?><p class="err" role="alert"><?= h($error) ?></p><?php endif; ?>
-      <div class="spacer"></div>
-      <button class="btn" type="submit">Kirim bukti</button>
+      <div class="bottom-action"><button class="btn" type="submit">Kirim untuk Diverifikasi</button></div>
     </form>
     <script>
-      const jumlahInput = document.getElementById('jumlah_bulan');
-      const totalLabel = document.getElementById('totalBayar');
-      const hargaBulanan = <?= (int) $sewa['harga_bulanan'] ?>;
-      const formatRupiah = angka => 'Rp ' + angka.toLocaleString('id-ID') + ',00';
-      jumlahInput.addEventListener('input', function () {
-        const jumlah = Math.min(12, Math.max(1, Number(this.value) || 1));
-        totalLabel.textContent = formatRupiah(hargaBulanan * jumlah);
-      });
-      document.getElementById('bukti').addEventListener('change', function (e) {
-        var f = e.target.files[0], img = document.getElementById('pratinjau');
-        if (!f) { img.hidden = true; return; }
-        img.src = URL.createObjectURL(f); img.alt = 'Pratinjau bukti pembayaran'; img.hidden = false;
-      });
+      (() => {
+        const monthsInput = document.getElementById('jumlah_bulan');
+        const monthsLabel = document.getElementById('jumlah-bulan-label');
+        const price = <?= (int) $sewa['harga_bulanan'] ?>;
+        const totalLabel = document.getElementById('total-tagihan');
+        const detailLabel = document.getElementById('rincian-sewa');
+        const endDate = document.getElementById('tanggal-akhir-bayar');
+        const startDate = <?= json_encode($tanggalTempo->format('Y-m-d')) ?>;
+        const rupiah = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+        const addMonths = (iso, count) => {
+          const [year, month, day] = iso.split('-').map(Number);
+          const index = year * 12 + month - 1 + count;
+          const nextYear = Math.floor(index / 12);
+          const nextMonth = index % 12;
+          const lastDay = new Date(Date.UTC(nextYear, nextMonth + 1, 0)).getUTCDate();
+          return nextYear + '-' + String(nextMonth + 1).padStart(2, '0') + '-' + String(Math.min(day, lastDay)).padStart(2, '0');
+        };
+        const update = (delta) => {
+          const next = Math.max(1, Math.min(12, Number(monthsInput.value) + delta));
+          monthsInput.value = next;
+          monthsLabel.value = next;
+          totalLabel.textContent = 'Rp ' + rupiah.format(price * next) + ',00';
+          detailLabel.textContent = 'Rp ' + rupiah.format(price) + ',00 × ' + next + ' bulan';
+          endDate.value = addMonths(startDate, next);
+        };
+        document.getElementById('kurangi-bulan').addEventListener('click', () => update(-1));
+        document.getElementById('tambah-bulan').addEventListener('click', () => update(1));
+        document.getElementById('bukti').addEventListener('change', function () {
+          document.getElementById('proof-label').textContent = this.files[0]?.name || 'Ketuk untuk unggah foto';
+        });
+      })();
     </script>
 
   <?php elseif ($page === 'proof'): ?>
