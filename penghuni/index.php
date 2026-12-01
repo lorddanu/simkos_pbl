@@ -500,6 +500,7 @@ if ($idPenghuni && $page === 'feedback') {
         document.getElementById('bukti').addEventListener('change', function () {
           document.getElementById('proof-label').textContent = this.files[0]?.name || 'Ketuk untuk unggah foto';
         });
+        update(0);
       })();
     </script>
 
