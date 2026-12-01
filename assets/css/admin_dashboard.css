@@ -2769,3 +2769,33 @@ body.admin-app {
         padding: 14px;
     }
 }
+
+
+/* LAYOUT FULLSCREEN: hanya menghilangkan ruang kosong di tepi layar. */
+html:has(body.admin-app) {
+    min-height: 100%;
+}
+body.admin-app {
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+@media (min-width: 768px) {
+    body.admin-app {
+        width: 100%;
+        margin: 0;
+    }
+}
+@media (max-width: 767px) {
+    body.admin-app {
+        width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        margin: 0;
+        border-radius: 0;
+    }
+}
