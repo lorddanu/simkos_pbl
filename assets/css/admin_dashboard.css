@@ -2558,7 +2558,7 @@ body.admin-app {
     }
 
     .admin-app .nav-link .nav-icon {
-        font-size: 23px;
+        font-size: 0;
     }
 
     .admin-app:has(#pembayaran) .admin-main {
@@ -2624,7 +2624,7 @@ body.admin-app {
     }
 
     .admin-app .nav-link .nav-icon {
-        font-size: 20px;
+        font-size: 0;
     }
 
     .admin-app .stats-grid {
