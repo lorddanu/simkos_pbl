@@ -493,9 +493,8 @@ include __DIR__ . '/../includes/header.php';
                     <div><strong><?= h($aktif['nama']) ?></strong><span>Kamar <?= h($aktif['nomor_kamar']) ?></span></div>
                     <small><?= h($aktif['email']) ?> · Mulai <?= h($aktif['tanggal_mulai']) ?></small>
                     <div class="kamar-card-actions">
-                        <a class="btn-kamar" href="penghuni.php">Ubah Data</a>
+                        <a class="btn-kamar" href="penghuni.php?id=<?= (int) $aktif['id_penghuni'] ?>">Ubah Data</a>
                         <button type="button" class="btn-kamar" data-riwayat-penghuni data-id-penghuni="<?= (int) $aktif['id_penghuni'] ?>">Riwayat Penghuni</button>
-                        <button type="button" class="btn-kamar" data-akhiri-sewa data-id-sewa="<?= (int) $aktif['id_sewa'] ?>" data-nama-penghuni="<?= h($aktif['nama']) ?>" data-nomor-kamar="<?= h($aktif['nomor_kamar']) ?>" data-tanggal-mulai="<?= h($aktif['tanggal_mulai']) ?>">Akhiri Sewa</button>
                     </div>
                 </article>
             <?php endforeach; ?>
