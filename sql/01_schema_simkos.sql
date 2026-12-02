@@ -168,11 +168,10 @@ CREATE TABLE IF NOT EXISTS saran_kritik (
 -- ============================================================
 
 -- Index akun.
+-- email sudah memiliki index otomatis dari constraint UNIQUE.
 CREATE UNIQUE INDEX IF NOT EXISTS idx_akun_id_penghuni
     ON akun(id_penghuni)
     WHERE id_penghuni IS NOT NULL;
-CREATE INDEX IF NOT EXISTS idx_akun_email
-    ON akun(email);
 
 -- Index kamar.
 CREATE INDEX IF NOT EXISTS idx_kamar_status
@@ -228,8 +227,7 @@ CREATE INDEX IF NOT EXISTS idx_pembayaran_notifikasi_penghuni
     ON pembayaran(notifikasi_dibaca, status_verifikasi);
 
 -- Index saran dan kritik.
-CREATE INDEX IF NOT EXISTS idx_saran_kritik_penghuni
-    ON saran_kritik(id_penghuni);
+-- idx_saran_kritik_notifikasi_penghuni juga mencakup pencarian berdasarkan id_penghuni.
 CREATE INDEX IF NOT EXISTS idx_saran_kritik_status
     ON saran_kritik(status);
 CREATE INDEX IF NOT EXISTS idx_saran_kritik_tanggal
