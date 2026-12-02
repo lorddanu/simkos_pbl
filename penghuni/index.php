@@ -121,6 +121,11 @@ if ($idPenghuni && $page === 'notifications') {
     $pdo->prepare("UPDATE saran_kritik SET notifikasi_dibaca = TRUE
                     WHERE id_penghuni = ? AND notifikasi_dibaca = FALSE")
         ->execute([$idPenghuni]);
+    $pdo->prepare("UPDATE balasan_masukan bm SET dibaca_pengirim = TRUE
+                    WHERE bm.dibaca_pengirim = FALSE
+                      AND (bm.id_keluhan IN (SELECT id_keluhan FROM keluhan WHERE id_penghuni = ?)
+                           OR bm.id_saran IN (SELECT id_saran FROM saran_kritik WHERE id_penghuni = ?))")
+        ->execute([$idPenghuni, $idPenghuni]);
 }
 $jumlahNotifikasiPenghuni = 0;
 if ($idPenghuni) {
@@ -131,9 +136,13 @@ if ($idPenghuni) {
               WHERE p.status_verifikasi IN ('diterima', 'ditolak') AND p.notifikasi_dibaca = FALSE
                 AND (p.id_sewa IN (SELECT id_sewa FROM sewa WHERE id_penghuni = ?)
                      OR p.id_pengajuan_sewa IN (SELECT id_pengajuan FROM pengajuan_sewa WHERE id_penghuni = ?))) +
-            (SELECT COUNT(*) FROM saran_kritik WHERE id_penghuni = ? AND notifikasi_dibaca = FALSE)"
+            (SELECT COUNT(*) FROM saran_kritik WHERE id_penghuni = ? AND notifikasi_dibaca = FALSE) +
+            (SELECT COUNT(*) FROM balasan_masukan bm
+              WHERE bm.dibaca_pengirim = FALSE
+                AND (bm.id_keluhan IN (SELECT id_keluhan FROM keluhan WHERE id_penghuni = ?)
+                     OR bm.id_saran IN (SELECT id_saran FROM saran_kritik WHERE id_penghuni = ?)))"
     );
-    $stNotif->execute([$idPenghuni, $idPenghuni, $idPenghuni, $idPenghuni]);
+    $stNotif->execute([$idPenghuni, $idPenghuni, $idPenghuni, $idPenghuni, $idPenghuni, $idPenghuni]);
     $jumlahNotifikasiPenghuni = (int) $stNotif->fetchColumn();
 }
 if ($tampilkanPengingat) $jumlahNotifikasiPenghuni++;
@@ -262,6 +271,23 @@ if ($idPenghuni && $page === 'notifications') {
             'ikon' => '💬', 'judul' => 'Pembaruan saran dan kritik',
             'isi' => h($item['kategori'] ?: $item['judul']) . ' — status: ' . ucfirst($item['status']) . '.',
             'waktu' => date('d-m-Y H:i', strtotime($item['tanggal_kirim'])), 'kelas' => 'feedback'
+        ];
+    }
+    $st = $pdo->prepare(
+        "SELECT bm.isi_balasan, bm.tanggal_balasan, COALESCE(kl.isi_keluhan, sk.isi) AS isi_masukan
+           FROM balasan_masukan bm
+           LEFT JOIN keluhan kl ON kl.id_keluhan = bm.id_keluhan
+           LEFT JOIN saran_kritik sk ON sk.id_saran = bm.id_saran
+          WHERE COALESCE(kl.id_penghuni, sk.id_penghuni) = ?
+          ORDER BY bm.tanggal_balasan DESC"
+    );
+    $st->execute([$idPenghuni]);
+    foreach ($st->fetchAll() as $item) {
+        $daftarNotifikasi[] = [
+            'ikon' => '💬', 'judul' => 'Balasan dari admin',
+            'isi' => 'Balasan: ' . h($item['isi_balasan']),
+            'waktu' => date('d-m-Y H:i', strtotime($item['tanggal_balasan'])),
+            'kelas' => 'feedback'
         ];
     }
     if ($tampilkanPengingat) {
