@@ -33,10 +33,13 @@ function kirim_email_otp(string $emailTujuan, string $kode): bool
         $mail->isHTML(true);
         $mail->Subject = 'Kode OTP Pemulihan Kata Sandi SIMKOS';
         $safeCode = htmlspecialchars($kode, ENT_QUOTES, 'UTF-8');
-        $mail->Body = '<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:24px;color:#263238">'
-            . '<h2 style="color:#2457a7">Pemulihan Kata Sandi SIMKOS</h2>'
+        $emailCssPath = __DIR__ . '/../assets/css/email.css';
+        $emailCss = is_file($emailCssPath) ? file_get_contents($emailCssPath) : '';
+        $mail->Body = ($emailCss !== '' ? '<style>' . $emailCss . '</style>' : '')
+            . '<div class="email-otp-wrap">'
+            . '<h2 class="email-otp-title">Pemulihan Kata Sandi SIMKOS</h2>'
             . '<p>Gunakan kode berikut untuk melanjutkan pemulihan kata sandi akun Anda:</p>'
-            . '<div style="font-size:32px;font-weight:bold;letter-spacing:8px;padding:16px 0;color:#2457a7">' . $safeCode . '</div>'
+            . '<div class="email-otp-code">' . $safeCode . '</div>'
             . '<p>Kode berlaku selama <strong>10 menit</strong>. Jangan bagikan kode ini kepada siapa pun.</p>'
             . '<p>Jika Anda tidak meminta pemulihan kata sandi, abaikan email ini.</p></div>';
         $mail->AltBody = "Kode OTP SIMKOS Anda: {$kode}. Kode berlaku selama 10 menit. Jangan bagikan kode ini.";
