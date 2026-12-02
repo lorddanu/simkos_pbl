@@ -1,4 +1,19 @@
 <section class="notification-screen">
+  <?php if (!empty($balasanAdmin)): ?>
+    <section class="notification-card">
+      <div>
+        <h3>Balasan Admin</h3>
+        <?php foreach ($balasanAdmin as $balasan): ?>
+          <article class="notification-card">
+            <strong><?= h($balasan['judul_masukan']) ?></strong>
+            <p>Masukan kamu: <?= h($balasan['isi_masukan']) ?></p>
+            <p><strong>Balasan:</strong> <?= h($balasan['isi_balasan']) ?></p>
+            <small><?= h(date('d-m-Y H:i', strtotime($balasan['tanggal_balasan']))) ?></small>
+          </article>
+        <?php endforeach; ?>
+      </div>
+    </section>
+  <?php endif; ?>
   <h2>Notifikasi</h2>
   <?php if ($pengajuan && in_array($pengajuan['status'], ['menunggu_pembayaran', 'pembayaran_ditolak'], true)): ?>
     <section class="notification-approved">
