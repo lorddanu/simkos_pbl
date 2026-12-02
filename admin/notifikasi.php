@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['id_saran']) || isset
             $st->execute([$status, $idKeluhan]);
             $_SESSION['flash_admin'] = 'Status saran dan keluhan calon penghuni berhasil diperbarui.';
         }
-        header('Location: notifikasi.php#saran-keluhan');
+        header('Location: notifikasi.php#daftar-notifikasi');
         exit;
     }
 
@@ -141,7 +141,7 @@ include __DIR__ . '/../includes/header.php';
         <?php endforeach; ?>
 
         <?php foreach ($keluhanCalon as $item): ?>
-            <article class="notifikasi-item" id="saran-keluhan">
+            <article class="notifikasi-item">
                 <div class="notifikasi-icon">💬</div>
                 <div class="notifikasi-content">
                     <div class="notifikasi-title-row">
