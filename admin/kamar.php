@@ -461,7 +461,7 @@ include __DIR__ . '/../includes/header.php';
                 <article class="admin-application-card">
 
                     <div><strong><?= h($pengajuan['nama']) ?> Kamar <?= h($pengajuan['nomor_kamar']) ?></strong></div>
-                    <small style="display: block; margin-top: 4px;"><?= h($pengajuan['email']) ?></small>
+                    <small class="application-email"><?= h($pengajuan['email']) ?></small>
                     <p><?= h($pengajuan['tanggal_mulai']) ?> sampai <?= h($pengajuan['tanggal_selesai']) ?> <?= (int) $pengajuan['jumlah_bulan'] ?> bulan</p>
 
                     <p>Total: Rp <?= h(number_format((float) $pengajuan['total'], 0, ',', '.')) ?></p>
