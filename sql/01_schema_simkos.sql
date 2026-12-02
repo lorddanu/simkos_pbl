@@ -119,6 +119,7 @@ CREATE TABLE IF NOT EXISTS pembayaran (
     file_bukti VARCHAR(255),
     tanggal_upload TIMESTAMP,
     status_verifikasi status_pembayaran NOT NULL DEFAULT 'menunggu',
+    ditinjau_pada TIMESTAMP,
     id_pengajuan_sewa INT
         REFERENCES pengajuan_sewa(id_pengajuan) ON DELETE RESTRICT,
     periode VARCHAR(7),
@@ -143,7 +144,8 @@ CREATE TABLE IF NOT EXISTS keluhan (
     status VARCHAR(15) NOT NULL DEFAULT 'baru'
         CHECK (status IN ('baru', 'diproses', 'selesai')),
     kategori VARCHAR(50),
-    tanggal_kirim TIMESTAMP NOT NULL DEFAULT NOW()
+    tanggal_kirim TIMESTAMP NOT NULL DEFAULT NOW(),
+    notifikasi_dibaca BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 -- 8. Tabel saran dan kritik penghuni.
@@ -158,7 +160,22 @@ CREATE TABLE IF NOT EXISTS saran_kritik (
     status VARCHAR(20) NOT NULL DEFAULT 'belum_dibaca'
         CHECK (status IN ('belum_dibaca', 'diproses', 'selesai')),
     kategori VARCHAR(40),
-    notifikasi_dibaca BOOLEAN NOT NULL DEFAULT TRUE
+    notifikasi_dibaca BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+-- 9. Balasan admin untuk saran dan keluhan penghuni.
+CREATE TABLE IF NOT EXISTS balasan_masukan (
+    id_balasan SERIAL PRIMARY KEY,
+    id_keluhan INT REFERENCES keluhan(id_keluhan) ON DELETE CASCADE,
+    id_saran INT REFERENCES saran_kritik(id_saran) ON DELETE CASCADE,
+    id_admin INT NOT NULL REFERENCES akun(id_akun) ON DELETE RESTRICT,
+    isi_balasan TEXT NOT NULL,
+    tanggal_balasan TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    dibaca_pengirim BOOLEAN NOT NULL DEFAULT FALSE,
+    CONSTRAINT balasan_masukan_sumber_check CHECK (
+        (id_keluhan IS NOT NULL AND id_saran IS NULL)
+        OR (id_keluhan IS NULL AND id_saran IS NOT NULL)
+    )
 );
 
 -- ============================================================
@@ -236,5 +253,11 @@ CREATE INDEX IF NOT EXISTS idx_saran_kritik_kategori
     ON saran_kritik(kategori);
 CREATE INDEX IF NOT EXISTS idx_saran_kritik_notifikasi_penghuni
     ON saran_kritik(id_penghuni, notifikasi_dibaca);
+
+-- Index balasan masukan.
+CREATE INDEX IF NOT EXISTS idx_balasan_keluhan
+    ON balasan_masukan(id_keluhan, tanggal_balasan DESC);
+CREATE INDEX IF NOT EXISTS idx_balasan_saran
+    ON balasan_masukan(id_saran, tanggal_balasan DESC);
 
 COMMIT;

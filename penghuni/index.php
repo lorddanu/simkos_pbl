@@ -228,7 +228,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $navAktif = match ($page) { 'upload', 'proof' => 'pay', 'sent', 'feedback' => 'feedback', 'notifications' => 'notifications', default => 'dash' };
 $daftarNotifikasi = [];
 if ($idPenghuni && $page === 'notifications') {
-    $st = $pdo->prepare("SELECT id_pengajuan, status, notifikasi_dibaca
+    $st = $pdo->prepare("SELECT id_pengajuan, status, notifikasi_dibaca,
+                                EXTRACT(EPOCH FROM COALESCE(diperbarui_pada, dibuat_pada)) AS waktu_urut
                            FROM pengajuan_sewa
                           WHERE id_penghuni = ?
                             AND status <> 'menunggu_persetujuan'
@@ -239,11 +240,12 @@ if ($idPenghuni && $page === 'notifications') {
         $daftarNotifikasi[] = [
             'ikon' => '📄', 'judul' => 'Status pengajuan sewa',
             'isi' => 'Pengajuan sewa kamu sekarang: ' . ucfirst($status) . '.',
-            'waktu' => '', 'kelas' => 'application'
+            'waktu' => '', 'kelas' => 'application', 'waktu_urut' => (float) $item['waktu_urut']
         ];
     }
 
-    $st = $pdo->prepare("SELECT id_pembayaran, periode, status_verifikasi
+    $st = $pdo->prepare("SELECT id_pembayaran, periode, status_verifikasi, catatan,
+                                EXTRACT(EPOCH FROM COALESCE(ditinjau_pada, tanggal_upload, tanggal_bayar::timestamp)) AS waktu_urut
                            FROM pembayaran
                           WHERE status_verifikasi IN ('diterima', 'ditolak')
                             AND (id_sewa IN (SELECT id_sewa FROM sewa WHERE id_penghuni = ?)
@@ -252,15 +254,21 @@ if ($idPenghuni && $page === 'notifications') {
     $st->execute([$idPenghuni, $idPenghuni]);
     foreach ($st->fetchAll() as $item) {
         $diterima = $item['status_verifikasi'] === 'diterima';
+        $isiNotifikasi = 'Verifikasi pembayaran periode ' . h($item['periode'])
+            . ($diterima ? ' telah disetujui.' : ' ditolak. Silakan periksa dan unggah ulang bukti.');
+        if (!$diterima && trim((string) ($item['catatan'] ?? '')) !== '') {
+            $isiNotifikasi .= '<br><strong>Alasan admin:</strong> ' . nl2br(h(trim($item['catatan'])));
+        }
         $daftarNotifikasi[] = [
             'ikon' => $diterima ? '💳' : '⚠️',
             'judul' => $diterima ? 'Pembayaran diterima' : 'Pembayaran ditolak',
-            'isi' => 'Verifikasi pembayaran periode ' . h($item['periode']) . ($diterima ? ' telah disetujui.' : ' ditolak. Silakan periksa dan unggah ulang bukti.'),
-            'waktu' => '', 'kelas' => $diterima ? 'success' : 'warning'
+            'isi' => $isiNotifikasi,
+            'waktu' => '', 'kelas' => $diterima ? 'success' : 'warning', 'waktu_urut' => (float) $item['waktu_urut']
         ];
     }
 
-    $st = $pdo->prepare("SELECT judul, kategori, status, tanggal_kirim
+    $st = $pdo->prepare("SELECT judul, kategori, status, tanggal_kirim,
+                                EXTRACT(EPOCH FROM tanggal_kirim) AS waktu_urut
                            FROM saran_kritik
                           WHERE id_penghuni = ?
                             AND status IN ('diproses', 'selesai')
@@ -270,11 +278,13 @@ if ($idPenghuni && $page === 'notifications') {
         $daftarNotifikasi[] = [
             'ikon' => '💬', 'judul' => 'Pembaruan saran dan kritik',
             'isi' => h($item['kategori'] ?: $item['judul']) . ' — status: ' . ucfirst($item['status']) . '.',
-            'waktu' => date('d-m-Y H:i', strtotime($item['tanggal_kirim'])), 'kelas' => 'feedback'
+            'waktu' => date('d-m-Y H:i', strtotime($item['tanggal_kirim'])), 'kelas' => 'feedback', 'waktu_urut' => (float) $item['waktu_urut']
         ];
     }
     $st = $pdo->prepare(
-        "SELECT bm.isi_balasan, bm.tanggal_balasan, COALESCE(kl.isi_keluhan, sk.isi) AS isi_masukan
+        "SELECT bm.isi_balasan, bm.tanggal_balasan,
+                EXTRACT(EPOCH FROM bm.tanggal_balasan) AS waktu_urut,
+                COALESCE(kl.isi_keluhan, sk.isi) AS isi_masukan
            FROM balasan_masukan bm
            LEFT JOIN keluhan kl ON kl.id_keluhan = bm.id_keluhan
            LEFT JOIN saran_kritik sk ON sk.id_saran = bm.id_saran
@@ -287,16 +297,17 @@ if ($idPenghuni && $page === 'notifications') {
             'ikon' => '💬', 'judul' => 'Balasan dari admin',
             'isi' => 'Balasan: ' . h($item['isi_balasan']),
             'waktu' => date('d-m-Y H:i', strtotime($item['tanggal_balasan'])),
-            'kelas' => 'feedback'
+            'kelas' => 'feedback', 'waktu_urut' => (float) $item['waktu_urut']
         ];
     }
     if ($tampilkanPengingat) {
-        array_unshift($daftarNotifikasi, [
+        $daftarNotifikasi[] = [
             'ikon' => '⏰', 'judul' => 'Pengingat pembayaran',
             'isi' => 'Pembayaran ' . $bulanIni . ' jatuh tempo ' . $jatuhTempo . '.',
-            'waktu' => '', 'kelas' => 'warning'
-        ]);
+            'waktu' => '', 'kelas' => 'warning', 'waktu_urut' => 0
+        ];
     }
+    usort($daftarNotifikasi, static fn($a, $b) => ($b['waktu_urut'] ?? 0) <=> ($a['waktu_urut'] ?? 0));
 }
 $riwayatSaran = [];
 if ($idPenghuni && $page === 'feedback') {
