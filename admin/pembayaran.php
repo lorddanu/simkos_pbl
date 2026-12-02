@@ -278,7 +278,7 @@ include __DIR__ . '/../includes/header.php';
                                     <img
                                         src="<?= !empty($item['id_sewa']) ? '../penghuni/uploads/' : '../calon_penghuni/uploads/' ?><?= rawurlencode(basename($item['file_bukti'])) ?>"
                                         alt="Bukti pembayaran dari <?= h($item['nama']) ?>"
-                                        style="display:block; max-width:280px; max-height:280px; width:auto; height:auto; object-fit:contain; border-radius:8px; margin:8px 0;"
+                                        class="payment-proof-image"
                                     >
                                 </a>
                                 <small>Klik gambar untuk melihat ukuran penuh.</small>
