@@ -112,7 +112,8 @@ Reset ini berlaku untuk alur yang dilakukan dalam browser/sesi yang sama. Jangan
 
 1. Buat database PostgreSQL sesuai konfigurasi lokal.
 2. Jalankan `sql/01_schema_simkos.sql` satu kali untuk membuat seluruh tabel, ENUM, relasi, constraint, dan index SIMKOS. File ini menggabungkan struktur inti serta perubahan yang sebelumnya tersebar di beberapa file migrasi.
-3. Jika membutuhkan akun dan data untuk pengujian/presentasi, jalankan `sql/02_data_demo_simkos.sql` setelah file schema selesai.
+3. Jalankan `sql/03_migrasi_balasan_masukan.sql` satu kali setelah schema untuk menambahkan penyimpanan balasan admin dan status notifikasi dibaca pada masukan.
+4. Jika membutuhkan akun dan data untuk pengujian/presentasi, jalankan `sql/02_data_demo_simkos.sql` setelah file schema selesai.
 4. Sesuaikan koneksi pada `database/database.php` dengan server lokal. Jangan menaruh kredensial produksi di repository.
 
 **Catatan:** kedua file tersebut ditujukan untuk menyiapkan database baru. Jangan menjalankan file schema gabungan ini langsung pada database lama yang sudah berisi data tanpa meninjau perbedaan struktur terlebih dahulu.
