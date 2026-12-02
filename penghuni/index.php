@@ -332,7 +332,7 @@ if ($idPenghuni && $page === 'feedback') {
 <body>
 <div class="phone">
   <header class="tenant-header">
-    <a class="tenant-back-button" href="<?= $page === 'dash' ? '../index.php' : 'index.php?page=dash' ?>" aria-label="Kembali">
+    <a class="tenant-back-button" data-tenant-back href="<?= $page === 'dash' ? '../index.php' : 'index.php?page=dash' ?>" aria-label="Kembali">
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="m13 8-4 4 4 4"></path></svg>
     </a>
     <h1 class="tenant-brand">SIMKOS</h1>
@@ -612,5 +612,28 @@ if ($idPenghuni && $page === 'feedback') {
 <script src="../assets/js/reset_demo_on_reload.js"></script>
 <script src="../assets/js/profile_menu.js"></script>
 <script src="../assets/js/category_picker.js"></script>
+<script>
+(() => {
+  const backButton = document.querySelector('[data-tenant-back]');
+  if (!backButton || !document.referrer) return;
+
+  try {
+    const previousPage = new URL(document.referrer);
+    const tenantFolder = new URL('.', window.location.href).pathname;
+    if (
+      previousPage.origin === window.location.origin &&
+      previousPage.pathname.startsWith(tenantFolder) &&
+      window.history.length > 1
+    ) {
+      backButton.addEventListener('click', (event) => {
+        event.preventDefault();
+        window.history.back();
+      });
+    }
+  } catch (_) {
+    // Biarkan tautan cadangan bekerja jika URL sebelumnya tidak dapat dibaca.
+  }
+})();
+</script>
 </body>
 </html>

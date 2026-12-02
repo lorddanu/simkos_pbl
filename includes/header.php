@@ -18,9 +18,11 @@ $jumlahNotifikasiAdmin = (int) $pdoHeader->query(
 </head>
 <body class="admin-app <?= ($halamanAktif ?? '') === 'dashboard' ? 'admin-dashboard' : '' ?>">
 <header class="admin-header">
-    <a class="admin-back-button" href="<?= ($halamanAktif ?? '') === 'dashboard' ? '../index.php' : 'dashboard.php' ?>" aria-label="Kembali">
+    <?php if (($halamanAktif ?? '') === 'notifikasi'): ?>
+    <a class="admin-back-button" data-admin-back href="dashboard.php" aria-label="Kembali">
     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="m13 8-4 4 4 4"></path></svg>
 </a>
+    <?php endif; ?>
     <div class="brand">SIMKOS</div>
 
     <div class="admin-header-actions">
