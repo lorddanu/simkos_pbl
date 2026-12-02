@@ -316,7 +316,7 @@ if ($idPenghuni && $page === 'feedback') {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SIMKOS - Penghuni</title>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/style.css?v=tenant-header-nav-2">
+<link rel="stylesheet" href="../assets/css/style.css?v=tenant-css-external-1">
 </head>
 <body>
 <div class="phone">
@@ -431,34 +431,6 @@ if ($idPenghuni && $page === 'feedback') {
     <a class="btn alt" href="index.php?page=dash">Kembali ke Dashboard</a>
 
   <?php elseif ($page === 'upload'): ?>
-    <style>
-      .tenant-payment-upload{display:flex;flex-direction:column;gap:9px;padding:0 4px 14px}
-      .tenant-payment-upload .upload-heading h2{color:var(--p);font-size:20px;line-height:1.2;margin:0}
-      .tenant-payment-upload .upload-heading p{font-size:12px;color:var(--p);margin:3px 0 0}
-      .tenant-payment-upload .payment-card,.tenant-payment-upload .duration-card,.tenant-payment-upload .cost-card{background:var(--p);color:#fff;border-radius:12px;padding:11px}
-      .tenant-payment-upload .monthly-price{font-size:17px;white-space:nowrap}
-      .tenant-payment-upload .monthly-price small{font-size:10px}
-      .tenant-payment-upload .date-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:7px}
-      .tenant-payment-upload .date-row label{color:#fff;font-size:9px;line-height:1.3}
-      .tenant-payment-upload .date-row input{display:block;width:100%;min-width:0;box-sizing:border-box;margin-top:4px;padding:7px 5px;border:0;border-radius:7px;background:#f2f0ff;color:#241f45;font:400 10px Poppins,sans-serif}
-      .tenant-payment-upload .duration-card{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px}
-      .tenant-payment-upload .duration-card label{color:#fff}
-      .tenant-payment-upload .stepper{display:flex;align-items:center;gap:13px}
-      .tenant-payment-upload .stepper button{width:26px;height:26px;border:0;border-radius:50%;background:#fff;color:var(--p);font-weight:700;font-size:17px;cursor:pointer}
-      .tenant-payment-upload .stepper output{min-width:14px;text-align:center;font-weight:600}
-      .tenant-payment-upload .cost-card{font-size:10px}
-      .tenant-payment-upload .cost-row{display:flex;justify-content:space-between;gap:10px}
-      .tenant-payment-upload .cost-card hr{border:0;border-top:1px solid rgba(255,255,255,.65);margin:9px 0}
-      .tenant-payment-upload .cost-row.total-row{font-size:12px}
-      .tenant-payment-upload .cost-card>small{display:block;font-size:8px;font-style:italic;opacity:.85;margin-top:5px}
-      .tenant-payment-upload .field-label{font-size:11px;color:var(--p);margin:0 2px -4px}
-      .tenant-payment-upload .proof-picker{min-height:82px;border:1px dashed #8e83dc;border-radius:9px;background:#f4f2ff;color:var(--p);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;text-align:center;font-size:11px}
-      .tenant-payment-upload .proof-picker small{font-size:9px;font-weight:400}
-      .tenant-payment-upload .proof-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-      .tenant-payment-upload .bottom-action{padding:4px 0 0;margin-top:5px}
-      .tenant-payment-upload .bottom-action .btn{width:100%;font-size:12px;padding:12px}
-      .tenant-payment-upload .err{margin:0}
-    </style>
     <form method="post" enctype="multipart/form-data" class="tenant-payment-upload">
       <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
       <input type="hidden" name="aksi" value="unggah">
