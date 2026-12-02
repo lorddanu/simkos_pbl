@@ -453,4 +453,30 @@ $urlNavigasi = match ($halaman) {
     default => 'index.php?halaman=ajukan&id=' . $idKamar . '&mulai=' . rawurlencode($nilaiMulai) . '&selesai=' . rawurlencode($nilaiSelesai) . '&bulan=' . $jumlahBulan,
 };
 
+$balasanAdmin = [];
+if (!empty($user['id_penghuni'])) {
+    if ($halaman === 'notifikasi') {
+        $pdo->prepare("UPDATE balasan_masukan bm SET dibaca_pengirim = TRUE
+                        WHERE bm.dibaca_pengirim = FALSE
+                          AND (bm.id_keluhan IN (SELECT id_keluhan FROM keluhan WHERE id_penghuni = ?)
+                               OR bm.id_saran IN (SELECT id_saran FROM saran_kritik WHERE id_penghuni = ?))")
+            ->execute([(int) $user['id_penghuni'], (int) $user['id_penghuni']]);
+    }
+    $st = $pdo->prepare(
+        "SELECT bm.isi_balasan, bm.tanggal_balasan, kl.isi_keluhan AS isi_masukan,
+                'Saran & Keluhan' AS judul_masukan
+           FROM balasan_masukan bm
+           JOIN keluhan kl ON kl.id_keluhan = bm.id_keluhan
+          WHERE kl.id_penghuni = ?
+         UNION ALL
+         SELECT bm.isi_balasan, bm.tanggal_balasan, sk.isi AS isi_masukan,
+                sk.judul AS judul_masukan
+           FROM balasan_masukan bm
+           JOIN saran_kritik sk ON sk.id_saran = bm.id_saran
+          WHERE sk.id_penghuni = ?
+          ORDER BY tanggal_balasan DESC"
+    );
+    $st->execute([(int) $user['id_penghuni'], (int) $user['id_penghuni']]);
+    $balasanAdmin = $st->fetchAll();
+}
 require __DIR__ . '/views/layout.php';
