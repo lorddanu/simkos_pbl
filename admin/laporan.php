@@ -14,14 +14,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit('Permintaan tidak valid.');
     }
     $idSaran = filter_input(INPUT_POST, 'id_saran', FILTER_VALIDATE_INT);
-    $status = $_POST['status'] ?? '';
-    if ($idSaran && in_array($status, ['belum_dibaca', 'diproses', 'selesai'], true)) {
-        $st = $pdo->prepare('UPDATE saran_kritik SET status = ? WHERE id_saran = ?');
-        $st->execute([$status, $idSaran]);
+    $aksi = $_POST['aksi'] ?? '';
+
+    if ($idSaran && $aksi === 'balas') {
+        $isiBalasan = trim($_POST['isi_balasan'] ?? '');
+        if ($isiBalasan === '') {
+            $error = 'Balasan tidak boleh kosong.';
+        } else {
+            $cek = $pdo->prepare('SELECT id_saran FROM saran_kritik WHERE id_saran = ?');
+            $cek->execute([$idSaran]);
+            if ($cek->fetchColumn()) {
+                $st = $pdo->prepare(
+                    'INSERT INTO balasan_masukan (id_saran, id_admin, isi_balasan) VALUES (?, ?, ?)'
+                );
+                $st->execute([$idSaran, (int) $user['id_akun'], $isiBalasan]);
+                header('Location: laporan.php');
+                exit;
+            }
+            $error = 'Masukan tidak ditemukan.';
+        }
+    } elseif ($idSaran && $aksi === 'dibaca') {
+        $st = $pdo->prepare("UPDATE saran_kritik SET status = 'diproses' WHERE id_saran = ? AND status = 'belum_dibaca'");
+        $st->execute([$idSaran]);
         header('Location: laporan.php');
         exit;
+    } elseif ($idSaran && $aksi === 'status') {
+        $status = $_POST['status'] ?? '';
+        if (in_array($status, ['diproses', 'selesai'], true)) {
+            $st = $pdo->prepare('UPDATE saran_kritik SET status = ? WHERE id_saran = ?');
+            $st->execute([$status, $idSaran]);
+            header('Location: laporan.php');
+            exit;
+        }
+        $error = 'Data perubahan status tidak valid.';
+    } else {
+        $error = 'Data perubahan status tidak valid.';
     }
-    $error = 'Data perubahan status tidak valid.';
 }
 
 $jumlahBelumDibaca = (int) $pdo->query("SELECT COUNT(*) FROM saran_kritik WHERE status = 'belum_dibaca'")->fetchColumn();
@@ -45,6 +73,22 @@ $laporan = $pdo->query(
 $halamanAktif = 'laporan';
 include __DIR__ . '/../includes/header.php';
 ?>
+
+
+<style>
+.laporan-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start;margin-top:12px}
+.laporan-actions form{margin:0;min-width:0}
+.laporan-actions .laporan-btn{width:100%;box-sizing:border-box}
+.laporan-reply{min-width:0}
+.laporan-reply summary{list-style:none;cursor:pointer;text-align:center}
+.laporan-reply summary::-webkit-details-marker{display:none}
+.laporan-reply-form{display:grid;gap:8px;margin-top:9px}
+.laporan-reply-form textarea{width:100%;box-sizing:border-box;resize:vertical;border:1px solid #c9c4e8;border-radius:8px;padding:9px;font:inherit;font-size:12px}
+.laporan-admin-reply{margin-top:10px;padding:10px;border-radius:8px;background:#f0effa;border:1px solid #d8d3ef}
+.laporan-admin-reply p{margin:5px 0;font-size:12px;white-space:normal}
+.laporan-admin-reply small{font-size:10px;color:#777}
+.btn-balas{background:#51458e;color:#fff}
+</style>
 
 <main class="admin-main laporan-page">
     <section id="laporan" class="page-section active">
@@ -100,16 +144,45 @@ include __DIR__ . '/../includes/header.php';
                                 <small class="laporan-kontak">Kontak: <?= h($item['kontak']) ?></small>
                             <?php endif; ?>
 
-                            <?php if ($item['status'] !== 'selesai'): ?>
-                                <form method="post" class="laporan-actions">
-                                    <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
-                                    <input type="hidden" name="id_saran" value="<?= (int) $item['id_saran'] ?>">
-                                    <input type="hidden" name="status" value="<?= $item['status'] === 'belum_dibaca' ? 'diproses' : 'selesai' ?>">
-                                    <button class="laporan-btn <?= $item['status'] === 'belum_dibaca' ? 'btn-dibaca' : 'btn-selesai' ?>" type="submit">
-                                        <?= $item['status'] === 'belum_dibaca' ? 'Tandai Dibaca' : 'Tandai Selesai' ?>
-                                    </button>
-                                </form>
-                            <?php endif; ?>
+                            <div class="laporan-actions">
+                                <details class="laporan-reply">
+                                    <summary class="laporan-btn btn-balas">Balas</summary>
+                                    <form method="post" class="laporan-reply-form">
+                                        <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
+                                        <input type="hidden" name="id_saran" value="<?= (int) $item['id_saran'] ?>">
+                                        <input type="hidden" name="aksi" value="balas">
+                                        <textarea name="isi_balasan" rows="3" required placeholder="Tulis balasan untuk penghuni..."></textarea>
+                                        <button class="laporan-btn btn-balas" type="submit">Kirim Balasan</button>
+                                    </form>
+                                </details>
+                                <?php if ($item['status'] === 'belum_dibaca'): ?>
+                                    <form method="post">
+                                        <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
+                                        <input type="hidden" name="id_saran" value="<?= (int) $item['id_saran'] ?>">
+                                        <input type="hidden" name="aksi" value="dibaca">
+                                        <button class="laporan-btn btn-dibaca" type="submit">Tandai Dibaca</button>
+                                    </form>
+                                <?php endif; ?>
+                            </div>
+
+                            <?php
+                                $stBalasan = $pdo->prepare(
+                                    'SELECT bm.isi_balasan, bm.tanggal_balasan, a.nama AS nama_admin
+                                       FROM balasan_masukan bm
+                                       JOIN akun a ON a.id_akun = bm.id_admin
+                                      WHERE bm.id_saran = ?
+                                      ORDER BY bm.tanggal_balasan ASC'
+                                );
+                                $stBalasan->execute([$item['id_saran']]);
+                                $balasanItem = $stBalasan->fetchAll();
+                            ?>
+                            <?php foreach ($balasanItem as $balasan): ?>
+                                <div class="laporan-admin-reply">
+                                    <strong>Balasan Admin</strong>
+                                    <p><?= nl2br(h($balasan['isi_balasan'])) ?></p>
+                                    <small><?= h(date('j M Y H:i', strtotime($balasan['tanggal_balasan']))) ?></small>
+                                </div>
+                            <?php endforeach; ?>
                         </article>
                     <?php endforeach; ?>
                 <?php endif; ?>
