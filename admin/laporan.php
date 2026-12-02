@@ -75,21 +75,6 @@ include __DIR__ . '/../includes/header.php';
 ?>
 
 
-<style>
-.laporan-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start;margin-top:12px}
-.laporan-actions form{margin:0;min-width:0}
-.laporan-actions .laporan-btn{width:100%;box-sizing:border-box}
-.laporan-reply{min-width:0}
-.laporan-reply summary{list-style:none;cursor:pointer;text-align:center}
-.laporan-reply summary::-webkit-details-marker{display:none}
-.laporan-reply-form{display:grid;gap:8px;margin-top:9px}
-.laporan-reply-form textarea{width:100%;box-sizing:border-box;resize:vertical;border:1px solid #c9c4e8;border-radius:8px;padding:9px;font:inherit;font-size:12px}
-.laporan-admin-reply{margin-top:10px;padding:10px;border-radius:8px;background:#f0effa;border:1px solid #d8d3ef}
-.laporan-admin-reply p{margin:5px 0;font-size:12px;white-space:normal}
-.laporan-admin-reply small{font-size:10px;color:#777}
-.btn-balas{background:#51458e;color:#fff}
-</style>
-
 <main class="admin-main laporan-page">
     <section id="laporan" class="page-section active">
         <h1 class="page-title">Saran dan Kritik Admin</h1>
