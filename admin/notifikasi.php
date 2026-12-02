@@ -10,13 +10,27 @@ $halamanAktif = 'notifikasi';
 $pesanAdmin = $_SESSION['flash_admin'] ?? '';
 unset($_SESSION['flash_admin']);
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['id_saran'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['id_saran']) || isset($_POST['id_keluhan']))) {
     if (!csrf_ok()) {
         http_response_code(400);
         exit('Permintaan tidak valid.');
     }
-    $idSaran = filter_input(INPUT_POST, 'id_saran', FILTER_VALIDATE_INT) ?: 0;
     $status = $_POST['status'] ?? '';
+
+    if (isset($_POST['id_keluhan'])) {
+        $idKeluhan = filter_input(INPUT_POST, 'id_keluhan', FILTER_VALIDATE_INT) ?: 0;
+        if ($idKeluhan < 1 || !in_array($status, ['diproses', 'selesai'], true)) {
+            $_SESSION['flash_admin'] = 'Data perubahan status keluhan tidak valid.';
+        } else {
+            $st = $pdo->prepare("UPDATE keluhan SET status = ? WHERE id_keluhan = ?");
+            $st->execute([$status, $idKeluhan]);
+            $_SESSION['flash_admin'] = 'Status saran dan keluhan calon penghuni berhasil diperbarui.';
+        }
+        header('Location: notifikasi.php#saran-keluhan');
+        exit;
+    }
+
+    $idSaran = filter_input(INPUT_POST, 'id_saran', FILTER_VALIDATE_INT) ?: 0;
     if ($idSaran < 1 || !in_array($status, ['diproses', 'selesai'], true)) {
         $_SESSION['flash_admin'] = 'Data perubahan status tidak valid.';
     } else {
@@ -63,10 +77,20 @@ $saranKritik = $pdo->query(
       ORDER BY sk.tanggal_kirim DESC, sk.id_saran DESC"
 )->fetchAll();
 
+$keluhanCalon = $pdo->query(
+    "SELECT kl.id_keluhan, kl.isi_keluhan, kl.kategori, kl.tanggal_kirim,
+            kl.status, COALESCE(ph.nama, a.nama, 'Calon penghuni') AS nama_pengirim
+       FROM keluhan kl
+       JOIN penghuni ph ON ph.id_penghuni = kl.id_penghuni
+       LEFT JOIN akun a ON a.id_penghuni = ph.id_penghuni
+      WHERE kl.status = 'baru'
+      ORDER BY kl.tanggal_kirim DESC, kl.id_keluhan DESC"
+)->fetchAll();
+
 function hNotif($value): string {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
-$jumlahSemuaNotifikasi = count($pengajuan) + count($pembayaran) + count($saranKritik);
+$jumlahSemuaNotifikasi = count($pengajuan) + count($pembayaran) + count($saranKritik) + count($keluhanCalon);
 include __DIR__ . '/../includes/header.php';
 ?>
 <main class="admin-main notifikasi-page">
@@ -113,6 +137,29 @@ include __DIR__ . '/../includes/header.php';
                     <small>Rp <?= hNotif(number_format((float) $item['jumlah'], 0, ',', '.')) ?> · Dikirim <?= hNotif(date('d M Y, H:i', strtotime($item['tanggal_upload']))) ?></small>
                 </div>
                 <a class="notifikasi-action" href="pembayaran.php">Periksa pembayaran</a>
+            </article>
+        <?php endforeach; ?>
+
+        <?php foreach ($keluhanCalon as $item): ?>
+            <article class="notifikasi-item" id="saran-keluhan">
+                <div class="notifikasi-icon">💬</div>
+                <div class="notifikasi-content">
+                    <div class="notifikasi-title-row">
+                        <strong>Saran dan keluhan dari calon penghuni</strong>
+                        <span class="notifikasi-tag">Calon penghuni</span>
+                    </div>
+                    <p><?= hNotif($item['nama_pengirim']) ?> · <?= hNotif(date('d M Y, H:i', strtotime($item['tanggal_kirim']))) ?></p>
+                    <small class="notifikasi-message"><?= hNotif($item['isi_keluhan']) ?></small>
+                    <form method="post" class="notifikasi-form">
+                        <input type="hidden" name="csrf" value="<?= hNotif(csrf_token()) ?>">
+                        <input type="hidden" name="id_keluhan" value="<?= (int) $item['id_keluhan'] ?>">
+                        <select name="status" aria-label="Status saran dan keluhan calon penghuni">
+                            <option value="diproses">Diproses</option>
+                            <option value="selesai">Selesai</option>
+                        </select>
+                        <button type="submit" class="notifikasi-action">Perbarui status</button>
+                    </form>
+                </div>
             </article>
         <?php endforeach; ?>
 
