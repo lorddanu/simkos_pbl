@@ -104,6 +104,7 @@ $page = $_GET['page'] ?? 'dash';
 if (!in_array($page, ['dash', 'upload', 'proof', 'feedback', 'sent', 'notifications'], true)) $page = 'dash';
 if (!$sewa && in_array($page, ['upload', 'proof'], true)) $page = 'dash';
 if (!$idPenghuni && in_array($page, ['feedback', 'sent', 'notifications'], true)) $page = 'dash';
+if (!$sewa && in_array($page, ['feedback', 'sent'], true)) $page = 'dash';
 if ($page === 'upload' && $sudahUnggah) $page = 'proof';
 if ($page === 'proof' && !$sudahUnggah) $page = 'upload';
 
@@ -184,7 +185,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         go('proof');
     }
 
-    if ($aksi === 'saran' && $idPenghuni) {
+    if ($aksi === 'saran') {
+        if (!$idPenghuni || !$sewa) {
+            $_SESSION['error'] = 'Fitur kritik dan saran hanya tersedia untuk penghuni yang memiliki sewa aktif.';
+            go('dash');
+        }
+
         $kategori = trim($_POST['kategori'] ?? '');
         $catatan = trim($_POST['isi'] ?? '');
         $kategoriValid = ['Fasilitas Kos', 'Pelayanan Admin', 'Kebersihan', 'Lainnya'];
