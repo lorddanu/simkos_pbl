@@ -278,33 +278,6 @@ $kamarList = $pdo->query(
 include __DIR__ . '/../includes/header.php';
 ?>
 
-<style>
-.penghuni-edit-wrap { max-width: 720px; margin: 0 auto; }
-.penghuni-edit-card { background: #fff; border-radius: 16px; padding: 22px; margin-bottom: 18px; box-shadow: 0 3px 14px rgba(39,36,67,.06); }
-.penghuni-edit-card h1, .penghuni-edit-card h2 { margin: 0 0 18px; color: #272443; }
-.penghuni-edit-card h1 { font-size: 22px; }
-.penghuni-edit-card h2 { font-size: 17px; }
-.penghuni-edit-form { display: grid; gap: 9px; }
-.penghuni-edit-form label, .penghuni-end-form label { font-size: 13px; font-weight: 700; margin-top: 5px; }
-.penghuni-edit-form input, .penghuni-edit-form select, .penghuni-end-form input { width: 100%; min-height: 44px; padding: 11px 12px; border: 1px solid #d9d7e8; border-radius: 9px; background: #fff; color: #272443; font: inherit; }
-.penghuni-edit-form input:focus, .penghuni-edit-form select:focus, .penghuni-end-form input:focus { outline: 2px solid #c9c3ff; border-color: #7165d1; }
-.penghuni-status-options { display: flex; gap: 10px; margin: 4px 0 8px; }
-.penghuni-status-options label { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #d9d7e8; border-radius: 9px; padding: 12px; margin: 0; }
-.penghuni-status-options input { width: auto; min-height: auto; accent-color: #7165d1; }
-.penghuni-hint { color: #77738d; font-size: 12px; line-height: 1.5; }
-.penghuni-edit-actions { display: grid; gap: 9px; margin-top: 10px; }
-.penghuni-edit-actions .btn-primary, .penghuni-edit-actions .btn-secondary, .penghuni-end-form button { min-height: 44px; border: 0; border-radius: 9px; padding: 11px 16px; font-weight: 700; }
-.penghuni-edit-actions .btn-primary, .penghuni-end-form button { background: #7165d1; color: #fff; }
-.penghuni-edit-actions .btn-secondary { background: #efedf9; color: #50469f; text-align: center; text-decoration: none; display: grid; place-items: center; }
-.penghuni-feedback { padding: 12px 14px; margin: 0 0 16px; border-radius: 10px; background: #efedf9; color: #50469f; font-size: 13px; }
-.penghuni-end-card { border: 1px solid #f0c8cc; }
-.penghuni-end-card p { color: #77738d; font-size: 13px; line-height: 1.5; }
-.penghuni-end-form { display: grid; gap: 10px; }
-.penghuni-end-form button { background: #b94f5c; }
-.penghuni-end-form button:disabled { opacity: .6; cursor: not-allowed; }
-@media (max-width: 520px) { .penghuni-edit-card { padding: 17px; } .penghuni-edit-card h1 { font-size: 20px; } }
-</style>
-
 <main class="admin-main">
   <div class="penghuni-edit-wrap">
     <?php if ($pesan): ?><p class="penghuni-feedback" role="status"><?= h($pesan) ?></p><?php endif; ?>
