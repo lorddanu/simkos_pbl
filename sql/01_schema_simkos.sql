@@ -4,7 +4,6 @@
 -- PostgreSQL
 --
 -- File ini digunakan untuk membuat database SIMKOS BARU.
--- Jalankan lebih dahulu sebelum 02_data_demo_simkos.sql.
 -- Seluruh tabel, relasi, constraint, dan index utama digabung
 -- dari schema serta file migrasi pengembangan sebelumnya.
 -- ============================================================
