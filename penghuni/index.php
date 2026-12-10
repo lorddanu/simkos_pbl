@@ -209,9 +209,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $ins = $pdo->prepare(
             "INSERT INTO saran_kritik (id_penghuni, jenis, judul, kategori, isi)
-             VALUES (?, 'saran', ?, ?, ?)"
+             VALUES (?, 'saran', ?, ?, ?) RETURNING id_saran"
         );
         $ins->execute([$idPenghuni, $kategori, $kategori, $catatan]);
+        demo_track_insert('saran_kritik', (int) $ins->fetchColumn());
         go('feedback');
     }
 
@@ -277,7 +278,7 @@ if ($idPenghuni && $page === 'notifications') {
     foreach ($st->fetchAll() as $item) {
         $daftarNotifikasi[] = [
             'ikon' => '💬', 'judul' => 'Pembaruan saran dan kritik',
-            'isi' => h($item['kategori'] ?: $item['judul']) . ' — status: ' . ucfirst($item['status']) . '.',
+            'isi' => h($item['kategori'] ?: $item['judul']) . ' — status: ' . ($item['status'] === 'diproses' ? 'Dibaca' : 'Selesai') . '.',
             'waktu' => date('d-m-Y H:i', strtotime($item['tanggal_kirim'])), 'kelas' => 'feedback', 'waktu_urut' => (float) $item['waktu_urut']
         ];
     }
@@ -573,7 +574,7 @@ if ($idPenghuni && $page === 'feedback') {
             <p><?= $laporan['isi'] !== '' ? nl2br(h($laporan['isi'])) : 'Tidak ada catatan tambahan.' ?></p>
             <div class="feedback-history-meta">
               <small><?= h(date('d-m-Y H:i', strtotime($laporan['tanggal_kirim']))) ?></small>
-              <span class="badge"><?= h(ucfirst(str_replace('_', ' ', $laporan['status']))) ?></span>
+              <span class="badge"><?= h($laporan['status'] === 'diproses' ? 'Dibaca' : ($laporan['status'] === 'belum_dibaca' ? 'Belum dibaca' : 'Selesai')) ?></span>
             </div>
           </article>
         <?php endforeach; ?>
@@ -608,8 +609,10 @@ if ($idPenghuni && $page === 'feedback') {
     </a>
   </nav>
 </div>
+<?php if (demo_reset_on_reload_enabled()): ?>
 <div id="demo-reset-config" hidden data-endpoint="../reset_demo.php" data-home="index.php" data-csrf="<?= h(csrf_token()) ?>"></div>
 <script src="../assets/js/reset_demo_on_reload.js"></script>
+<?php endif; ?>
 <script src="../assets/js/profile_menu.js"></script>
 <script src="../assets/js/category_picker.js"></script>
 <script>

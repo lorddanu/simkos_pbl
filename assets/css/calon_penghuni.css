@@ -387,6 +387,7 @@ body.calon-body{
 .payment-upload-form .cost-row.total-row{font-size:11px}
 .payment-upload-form .field-label{margin-top:2px}
 .payment-upload-form .note-input{min-height:58px}
+.payment-rejection-reason{margin:10px 0;padding:10px 12px;border-left:3px solid #d45a54;border-radius:6px;background:#fff3f1;color:#713b38;font-size:11px;line-height:1.5;text-align:left;overflow-wrap:anywhere}
 @media(min-width:768px){
  .calon-body .payment-upload-form{max-width:760px;margin:0 auto}
  .calon-body .payment-upload-form .payment-card,

@@ -63,6 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi'] ?? '') === 'expire_
             $st->execute([$idExpire]);
         }
 
+        $deadlinePassed = $statusBerlaku && $waktuHabis;
         $expired = $alreadyExpired || $deadlinePassed;
         $pdo->commit();
         echo json_encode(['ok' => true, 'expired' => (bool) $expired]);
@@ -213,7 +214,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi'] ?? '') === 'kirim_p
                 $jumlahBulan, $hargaBulanan, $hargaBulanan * $jumlahBulan,
                 trim($_POST['catatan'] ?? ''),
             ]);
-            demo_track_insert('pengajuan_sewa', (int) $st->fetchColumn());
+            $idPengajuanBaru = (int) $st->fetchColumn();
+            demo_track_insert('pengajuan_sewa', $idPengajuanBaru);
+            demo_preserve_application($idPengajuanBaru);
             header('Location: index.php?halaman=terkirim');
             exit;
         } catch (PDOException $e) {
@@ -322,6 +325,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi'] ?? '') === 'kirim_p
                     throw new RuntimeException('Bukti pembayaran gagal disimpan.');
                 }
 
+                // A retry supersedes any stale pending row left by an earlier attempt.
+                $pdo->prepare(
+                    "UPDATE pembayaran
+                        SET status_verifikasi = 'ditolak', ditinjau_pada = NOW()
+                      WHERE id_pengajuan_sewa = ? AND status_verifikasi = 'menunggu'"
+                )->execute([$idPengajuanBayar]);
+
                 $st = $pdo->prepare(
                     "INSERT INTO pembayaran
                         (id_sewa, id_pengajuan_sewa, jumlah, tanggal_bayar, file_bukti, tanggal_upload, periode, catatan)
@@ -345,6 +355,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi'] ?? '') === 'kirim_p
                 );
                 $st->execute([$idPengajuanBayar]);
                 $pdo->commit();
+
+                // Payment submissions must remain visible to the admin after refresh.
+                demo_preserve_payment_flow($idPengajuanBayar, $idPembayaranBaru, $namaBukti ? $folderBukti . '/' . $namaBukti : null);
 
                 header('Location: index.php?halaman=pembayaran_terkirim&id=' . $idPembayaranBaru);
                 exit;

@@ -73,6 +73,11 @@ $pembayaran = $pdo->query(
        LEFT JOIN akun a ON a.id_penghuni = ph.id_penghuni
        LEFT JOIN kamar k ON k.id_kamar = COALESCE(ps.id_kamar, s.id_kamar)
       WHERE p.status_verifikasi = 'menunggu'
+        AND (p.id_pengajuan_sewa IS NULL OR NOT EXISTS (
+            SELECT 1 FROM pembayaran p2
+             WHERE p2.id_pengajuan_sewa = p.id_pengajuan_sewa
+               AND p2.id_pembayaran > p.id_pembayaran
+        ))
       ORDER BY p.tanggal_upload DESC, p.id_pembayaran DESC"
 )->fetchAll();
 
@@ -81,7 +86,7 @@ $saranKritik = $pdo->query(
             sk.tanggal_kirim, sk.status, ph.nama AS nama_penghuni
        FROM saran_kritik sk
        JOIN penghuni ph ON ph.id_penghuni = sk.id_penghuni
-      WHERE sk.status <> 'selesai'
+      WHERE sk.status = 'belum_dibaca'
       ORDER BY sk.tanggal_kirim DESC, sk.id_saran DESC"
 )->fetchAll();
 
@@ -200,34 +205,7 @@ include __DIR__ . '/../includes/header.php';
                     </div>
                     <p><?= hNotif($item['nama_penghuni']) ?> · <?= hNotif(ucfirst($item['jenis'])) ?><?= $item['kategori'] ? ' · ' . hNotif($item['kategori']) : '' ?></p>
                     <small class="notifikasi-message"><?= hNotif($item['isi']) ?></small>
-                    <div class="notifikasi-form">
-                        <details class="notifikasi-reply">
-                            <summary class="notifikasi-action">Balas</summary>
-                            <form method="post">
-                                <input type="hidden" name="csrf" value="<?= hNotif(csrf_token()) ?>">
-                                <input type="hidden" name="aksi_masukan" value="balas">
-                                <input type="hidden" name="tipe_masukan" value="saran">
-                                <input type="hidden" name="id_masukan" value="<?= (int) $item['id_saran'] ?>">
-                                <textarea name="isi_balasan" rows="3" required placeholder="Tulis balasan untuk penghuni..."></textarea>
-                                <button type="submit" class="notifikasi-action">Kirim Balasan</button>
-                            </form>
-                        </details>
-                        <form method="post">
-                            <input type="hidden" name="csrf" value="<?= hNotif(csrf_token()) ?>">
-                            <input type="hidden" name="aksi_masukan" value="dibaca">
-                            <input type="hidden" name="tipe_masukan" value="saran">
-                            <input type="hidden" name="id_masukan" value="<?= (int) $item['id_saran'] ?>">
-                            <button type="submit" class="notifikasi-action">Tandai Dibaca</button>
-                        </form>
-                        <form method="post">
-                            <input type="hidden" name="csrf" value="<?= hNotif(csrf_token()) ?>">
-                            <input type="hidden" name="aksi_masukan" value="status">
-                            <input type="hidden" name="tipe_masukan" value="saran">
-                            <input type="hidden" name="id_masukan" value="<?= (int) $item['id_saran'] ?>">
-                            <select name="status"><option value="diproses">Diproses</option><option value="selesai">Selesai</option></select>
-                            <button type="submit" class="notifikasi-action">Perbarui Status</button>
-                        </form>
-                    </div>
+                    <a class="notifikasi-action" href="laporan.php">Balas dan tandai dibaca</a>
                 </div>
             </article>
         <?php endforeach; ?>

@@ -32,10 +32,15 @@ function csrf_ok(): bool
     return hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '');
 }
 
+function demo_reset_on_reload_enabled(): bool
+{
+    return filter_var(getenv('SIMKOS_DEMO_RESET_ON_RELOAD') ?: 'false', FILTER_VALIDATE_BOOLEAN);
+}
+
 /** Track temporary demo writes so a browser refresh can restore the prior DB state. */
 function demo_track_insert(string $table, int $id, ?string $uploadedFile = null): void
 {
-    $tables = ['pengajuan_sewa', 'pembayaran', 'sewa', 'keluhan'];
+    $tables = ['pengajuan_sewa', 'pembayaran', 'sewa', 'keluhan', 'saran_kritik', 'balasan_masukan'];
     if (!in_array($table, $tables, true) || $id < 1) return;
 
     $_SESSION['_demo_rollback']['inserted'][$table][$id] = true;
@@ -46,6 +51,9 @@ function demo_track_insert(string $table, int $id, ?string $uploadedFile = null)
 
 function demo_track_before_change(string $table, int $id): void
 {
+    // Rental applications are part of the cross-role workflow and must survive refreshes.
+    if ($table === 'pengajuan_sewa') return;
+
     $keys = [
         'pengajuan_sewa' => 'id_pengajuan',
         'pembayaran' => 'id_pembayaran',
@@ -53,6 +61,8 @@ function demo_track_before_change(string $table, int $id): void
         'kamar' => 'id_kamar',
         'akun' => 'id_akun',
         'keluhan' => 'id_keluhan',
+        'saran_kritik' => 'id_saran',
+        'balasan_masukan' => 'id_balasan',
     ];
     if (!isset($keys[$table]) || $id < 1) return;
     if (!empty($_SESSION['_demo_rollback']['inserted'][$table][$id])) return;
@@ -62,7 +72,39 @@ function demo_track_before_change(string $table, int $id): void
     $st = db()->prepare($sql);
     $st->execute([$id]);
     $row = $st->fetch();
+    // Initial rental payments are reviewed across roles; their decisions must persist.
+    if ($table === 'pembayaran' && !empty($row['id_pengajuan_sewa'])) return;
     if ($row) $_SESSION['_demo_rollback']['before'][$table][$id] = $row;
+}
+
+/** Keep a submitted rental application and its payment when the demo refresh reset runs. */
+function demo_preserve_payment_flow(int $applicationId, int $paymentId, ?string $uploadedFile = null): void
+{
+    foreach (['pengajuan_sewa' => $applicationId, 'pembayaran' => $paymentId] as $table => $id) {
+        unset($_SESSION['_demo_rollback']['inserted'][$table][$id]);
+        unset($_SESSION['_demo_rollback']['before'][$table][$id]);
+    }
+    if ($uploadedFile !== null) {
+        unset($_SESSION['_demo_rollback']['files'][$uploadedFile]);
+    }
+}
+
+/** Keep a newly submitted rental application outside the browser refresh rollback. */
+function demo_preserve_application(int $applicationId): void
+{
+    unset($_SESSION['_demo_rollback']['inserted']['pengajuan_sewa'][$applicationId]);
+    unset($_SESSION['_demo_rollback']['before']['pengajuan_sewa'][$applicationId]);
+}
+
+/** Keep the accepted rental, room occupancy, and effective occupant role after refresh. */
+function demo_preserve_rental_activation(int $applicationId, int $paymentId, int $leaseId, int $roomId, int $accountId): void
+{
+    foreach (['pengajuan_sewa' => $applicationId, 'pembayaran' => $paymentId, 'sewa' => $leaseId] as $table => $id) {
+        unset($_SESSION['_demo_rollback']['inserted'][$table][$id]);
+        unset($_SESSION['_demo_rollback']['before'][$table][$id]);
+    }
+    unset($_SESSION['_demo_rollback']['before']['kamar'][$roomId]);
+    unset($_SESSION['_demo_rollback']['before']['akun'][$accountId]);
 }
 
 function demo_reset_changes(): void
@@ -76,13 +118,15 @@ function demo_reset_changes(): void
         'pembayaran' => 'id_pembayaran',
         'sewa' => 'id_sewa',
         'keluhan' => 'id_keluhan',
+        'saran_kritik' => 'id_saran',
+        'balasan_masukan' => 'id_balasan',
         'kamar' => 'id_kamar',
         'akun' => 'id_akun',
     ];
     $pdo->beginTransaction();
     try {
         // Remove demo-created child rows before their parent rows.
-        foreach (['pembayaran', 'sewa', 'pengajuan_sewa', 'keluhan'] as $table) {
+        foreach (['balasan_masukan', 'pembayaran', 'sewa', 'keluhan', 'saran_kritik'] as $table) {
             foreach (array_keys($changes['inserted'][$table] ?? []) as $id) {
                 $st = $pdo->prepare('DELETE FROM ' . $table . ' WHERE ' . $keys[$table] . ' = ?');
                 $st->execute([(int) $id]);
@@ -90,8 +134,10 @@ function demo_reset_changes(): void
         }
 
         // Restore rows that existed before this browser session changed them.
-        foreach (['kamar', 'akun', 'pengajuan_sewa', 'sewa', 'pembayaran', 'keluhan'] as $table) {
+        foreach (['kamar', 'akun', 'sewa', 'pembayaran', 'keluhan', 'saran_kritik', 'balasan_masukan'] as $table) {
             foreach (($changes['before'][$table] ?? []) as $id => $row) {
+                // Ignore legacy snapshots of rental application payments too.
+                if ($table === 'pembayaran' && !empty($row['id_pengajuan_sewa'])) continue;
                 $columns = array_keys($row);
                 $quotedColumns = array_map(static fn($column) => '"' . str_replace('"', '""', $column) . '"', $columns);
                 $values = array_map(static fn($column) => ':' . $column, $columns);

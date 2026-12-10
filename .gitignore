@@ -21,3 +21,10 @@ Thumbs.db
 # Foto kamar yang diunggah secara lokal
 /uploads/kamar/*
 !/uploads/kamar/.gitkeep
+
+
+# Bukti pembayaran yang diunggah saat aplikasi dijalankan
+/calon_penghuni/uploads/*
+!/calon_penghuni/uploads/.gitkeep
+/penghuni/uploads/*
+!/penghuni/uploads/.gitkeep

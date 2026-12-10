@@ -17,7 +17,15 @@ $jumlahKamarKosong = (int) $pdo->query(
               AND ps.status IN ('menunggu_persetujuan', 'menunggu_pembayaran', 'menunggu_verifikasi', 'pembayaran_ditolak')
         )"
 )->fetchColumn();
-$jumlahMenunggu = (int) $pdo->query("SELECT COUNT(*) FROM pembayaran WHERE status_verifikasi = 'menunggu'")->fetchColumn();
+$jumlahMenunggu = (int) $pdo->query(
+    "SELECT COUNT(*) FROM pembayaran p
+      WHERE p.status_verifikasi = 'menunggu'
+        AND (p.id_pengajuan_sewa IS NULL OR NOT EXISTS (
+            SELECT 1 FROM pembayaran p2
+             WHERE p2.id_pengajuan_sewa = p.id_pengajuan_sewa
+               AND p2.id_pembayaran > p.id_pembayaran
+        ))"
+)->fetchColumn();
 $jumlahLunasBulanIni = (int) $pdo->query("SELECT COUNT(*) FROM pembayaran WHERE status_verifikasi = 'diterima' AND tanggal_upload >= date_trunc('month', CURRENT_DATE)")->fetchColumn();
 // Jatuh tempo bulanan mengikuti tanggal mulai sewa masing-masing penghuni.
  // Tanggal 29/30/31 disesuaikan ke hari terakhir pada bulan yang lebih pendek.

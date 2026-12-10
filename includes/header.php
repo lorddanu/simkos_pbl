@@ -4,8 +4,15 @@ $pdoHeader = db();
 $jumlahNotifikasiAdmin = (int) $pdoHeader->query(
     "SELECT
         (SELECT COUNT(*) FROM pengajuan_sewa WHERE status = 'menunggu_persetujuan') +
-        (SELECT COUNT(*) FROM pembayaran WHERE status_verifikasi = 'menunggu') +
-        (SELECT COUNT(*) FROM saran_kritik WHERE status = 'belum_dibaca')"
+        (SELECT COUNT(*) FROM pembayaran p
+          WHERE p.status_verifikasi = 'menunggu'
+            AND (p.id_pengajuan_sewa IS NULL OR NOT EXISTS (
+                SELECT 1 FROM pembayaran p2
+                 WHERE p2.id_pengajuan_sewa = p.id_pengajuan_sewa
+                   AND p2.id_pembayaran > p.id_pembayaran
+            ))) +
+        (SELECT COUNT(*) FROM saran_kritik WHERE status = 'belum_dibaca') +
+        (SELECT COUNT(*) FROM keluhan WHERE status <> 'selesai')"
 )->fetchColumn();
 ?>
 <!DOCTYPE html>

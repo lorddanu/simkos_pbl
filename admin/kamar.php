@@ -198,8 +198,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['aksi_akhiri_sewa'])) 
             $st = $pdo->prepare("UPDATE sewa SET tanggal_selesai = ? WHERE id_sewa = ?");
             $st->execute([$tanggalSelesai, $idSewa]);
 
-            // Status kamar tidak diubah saat kontrak diakhiri.
-            // Admin mengubahnya menjadi 'kosong' setelah penghuni benar-benar keluar.
+            // Kosongkan kamar jika tidak ada sewa aktif lain yang masih memakai kamar ini.
+            $pdo->prepare(
+                "UPDATE kamar k
+                    SET status = 'kosong'
+                  WHERE k.id_kamar = ?
+                    AND k.status = 'terisi'
+                    AND NOT EXISTS (
+                        SELECT 1 FROM sewa s
+                         WHERE s.id_kamar = k.id_kamar
+                           AND (s.tanggal_selesai IS NULL OR s.tanggal_selesai >= CURRENT_DATE)
+                    )
+                    AND EXISTS (
+                        SELECT 1 FROM sewa riwayat
+                         WHERE riwayat.id_kamar = k.id_kamar
+                           AND riwayat.tanggal_selesai < CURRENT_DATE
+                    )"
+            )->execute([(int) $sewa['id_kamar']]);
 
             $st = $pdo->prepare(
                 "UPDATE penghuni p
@@ -286,6 +301,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['aksi_pengajuan'])) {
     header('Location: kamar.php?tab=penghuni');
     exit;
 }
+
+// Pulihkan status kamar lama yang tertinggal "terisi" setelah masa sewa berakhir.
+$pdo->exec(
+    "UPDATE kamar k
+        SET status = 'kosong'
+      WHERE k.status = 'terisi'
+        AND NOT EXISTS (
+            SELECT 1 FROM sewa s
+             WHERE s.id_kamar = k.id_kamar
+               AND (s.tanggal_selesai IS NULL OR s.tanggal_selesai >= CURRENT_DATE)
+        )
+        AND EXISTS (
+            SELECT 1 FROM sewa riwayat
+             WHERE riwayat.id_kamar = k.id_kamar
+               AND riwayat.tanggal_selesai < CURRENT_DATE
+        )"
+);
 
 $kamarList = $pdo->query('SELECT id_kamar, nomor_kamar, status, harga_bulanan, deskripsi, foto_kamar FROM kamar ORDER BY nomor_kamar')->fetchAll();
 $totalKamar = count($kamarList);

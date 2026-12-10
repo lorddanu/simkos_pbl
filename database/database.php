@@ -52,13 +52,18 @@ function getConnection(): PDO
     $dbname   = getenv('DB_DATABASE') ?: 'simkos';
     $user     = getenv('DB_USERNAME') ?: 'postgres';
     $password = getenv('DB_PASSWORD');
+    $sslmode  = getenv('DB_SSLMODE') ?: 'prefer';
+
+    if (!in_array($sslmode, ['disable', 'allow', 'prefer', 'require', 'verify-ca', 'verify-full'], true)) {
+        die('Konfigurasi DB_SSLMODE tidak valid.');
+    }
 
     if ($password === false) {
         $password = '';
     }
 
     try {
-        $dsn = "pgsql:host={$host};port={$port};dbname={$dbname}";
+        $dsn = "pgsql:host={$host};port={$port};dbname={$dbname};sslmode={$sslmode}";
         $conn = new PDO($dsn, $user, $password);
         $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $conn->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);

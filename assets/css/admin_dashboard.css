@@ -320,7 +320,7 @@ button {
 
 .profile-menu {
     position: relative;
-    display: flex;.complaint-form .btn
+    display: flex;
     align-items: center;
 }
 
@@ -2809,6 +2809,8 @@ body.admin-app {
 .laporan-page .laporan-reply summary{list-style:none;cursor:pointer;text-align:center}
 .laporan-page .laporan-reply summary::-webkit-details-marker{display:none}
 .laporan-page .laporan-reply-form{display:grid;gap:8px;margin-top:9px}
+.laporan-page .laporan-actions>.laporan-reply[open]{grid-column:1/-1}
+.laporan-page .laporan-reply[open] .laporan-reply-form{width:100%}
 .laporan-page .laporan-reply-form textarea{width:100%;box-sizing:border-box;resize:vertical;border:1px solid #c9c4e8;border-radius:8px;padding:9px;font:inherit;font-size:12px}
 .laporan-page .laporan-admin-reply{margin-top:10px;padding:10px;border-radius:8px;background:#f0effa;border:1px solid #d8d3ef}
 .laporan-page .laporan-admin-reply p{margin:5px 0;font-size:12px;white-space:normal}

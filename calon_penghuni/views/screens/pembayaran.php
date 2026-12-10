@@ -2,6 +2,9 @@
   <h2>Unggah Bukti Pembayaran</h2>
   <p>Kamar <?= h($pengajuan['nomor_kamar']) ?></p>
 </div>
+<?php if (($pengajuan['status'] ?? '') === 'pembayaran_ditolak' && trim((string) ($pengajuan['catatan_admin'] ?? '')) !== ''): ?>
+  <p class="payment-rejection-reason"><strong>Alasan penolakan sebelumnya:</strong><br><?= nl2br(h($pengajuan['catatan_admin'])) ?></p>
+<?php endif; ?>
 <?php if ($error): ?><p class="err" role="alert"><?= h($error) ?></p><?php endif; ?>
 <form method="post" enctype="multipart/form-data" action="index.php?halaman=pembayaran" class="upload-form payment-upload-form" id="form-pembayaran">
   <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">

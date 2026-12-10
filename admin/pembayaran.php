@@ -20,6 +20,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi_pembayaran'] ?? '') !
     $aksiPembayaran = $_POST['aksi_pembayaran'];
     try {
         $pdo->beginTransaction();
+        $idSewaBaru = 0;
+        $idAkunCalon = 0;
         $st = $pdo->prepare(
             "SELECT id_pembayaran, id_sewa, id_pengajuan_sewa, status_verifikasi
                FROM pembayaran WHERE id_pembayaran = ? FOR UPDATE"
@@ -52,7 +54,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi_pembayaran'] ?? '') !
                     $pengajuanBayar['id_kamar'], $pengajuanBayar['id_penghuni'], $pengajuanBayar['id_pengajuan'],
                     $pengajuanBayar['tanggal_mulai'], $pengajuanBayar['tanggal_selesai'],
                 ]);
-                demo_track_insert('sewa', (int) $st->fetchColumn());
+                $idSewaBaru = (int) $st->fetchColumn();
+                demo_track_insert('sewa', $idSewaBaru);
                 demo_track_before_change('kamar', (int) $pengajuanBayar['id_kamar']);
                 $pdo->prepare("UPDATE kamar SET status = 'terisi' WHERE id_kamar = ?")
                     ->execute([$pengajuanBayar['id_kamar']]);
@@ -98,6 +101,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi_pembayaran'] ?? '') !
             $_SESSION['flash_admin'] = 'Status pembayaran penghuni berhasil diperbarui.';
         }
         $pdo->commit();
+        if ($aksiPembayaran === 'terima' && !empty($pengajuanBayar) && $idSewaBaru > 0) {
+            demo_preserve_rental_activation(
+                (int) $pengajuanBayar['id_pengajuan'], $idPembayaran, $idSewaBaru,
+                (int) $pengajuanBayar['id_kamar'], $idAkunCalon
+            );
+        }
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
         $_SESSION['flash_admin'] = $e instanceof RuntimeException ? $e->getMessage() : 'Verifikasi pembayaran gagal.';
@@ -107,7 +116,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi_pembayaran'] ?? '') !
     exit;
 }
 
-$jumlahMenunggu = (int) $pdo->query("SELECT COUNT(*) FROM pembayaran WHERE status_verifikasi = 'menunggu'")->fetchColumn();
+$jumlahMenunggu = (int) $pdo->query(
+    "SELECT COUNT(*) FROM pembayaran p
+      WHERE p.status_verifikasi = 'menunggu'
+        AND (p.id_pengajuan_sewa IS NULL OR NOT EXISTS (
+            SELECT 1 FROM pembayaran p2
+             WHERE p2.id_pengajuan_sewa = p.id_pengajuan_sewa
+               AND p2.id_pembayaran > p.id_pembayaran
+        ))"
+)->fetchColumn();
 $jumlahLunasBulanIni = (int) $pdo->query("SELECT COUNT(*) FROM pembayaran WHERE status_verifikasi = 'diterima' AND tanggal_upload >= date_trunc('month', CURRENT_DATE)")->fetchColumn();
 $st = $pdo->query(
     "SELECT p.id_pembayaran, p.id_sewa, p.id_pengajuan_sewa, p.jumlah, p.file_bukti, p.tanggal_upload, p.periode, p.periode_sampai, p.jumlah_bulan,
@@ -123,6 +140,11 @@ $st = $pdo->query(
        LEFT JOIN akun a ON a.id_penghuni = ph.id_penghuni
        LEFT JOIN kamar k ON k.id_kamar = COALESCE(ps.id_kamar, s.id_kamar)
       WHERE p.status_verifikasi = 'menunggu'
+        AND (p.id_pengajuan_sewa IS NULL OR NOT EXISTS (
+            SELECT 1 FROM pembayaran p2
+             WHERE p2.id_pengajuan_sewa = p.id_pengajuan_sewa
+               AND p2.id_pembayaran > p.id_pembayaran
+        ))
       ORDER BY p.tanggal_upload, p.id_pembayaran"
 );
 $pembayaranMenunggu = $st->fetchAll();

@@ -2,7 +2,7 @@
 
 Dokumen ini menjelaskan struktur dan alur yang saat ini ada di proyek SIMKOS agar anggota kelompok, dosen, atau pengembang berikutnya dapat melanjutkan pekerjaan dengan konteks yang sama.
 
-> **Penting:** alur pengajuan dan pembayaran menggunakan PostgreSQL agar calon penghuni dan admin dapat menjalankan proses yang sama. Perubahan simulasi dicatat per sesi browser dan dibatalkan saat browser di-refresh; data dasar akun dan kamar tetap dipertahankan.
+> **Penting:** alur aplikasi menggunakan PostgreSQL dan data tidak dihapus saat browser di-refresh. Reset otomatis saat refresh hanya aktif jika `SIMKOS_DEMO_RESET_ON_RELOAD=true` disetel untuk demo lokal. Untuk deploy, biarkan nilainya `false` atau tidak disetel.
 
 ## 1. Gambaran sistem
 
@@ -44,6 +44,7 @@ Role `admin` dikenali oleh helper autentikasi dan diarahkan ke `admin/dashboard.
 | `sql/01_schema_simkos.sql` | Tabel pengajuan sewa dan relasi pembayaran untuk alur admin. |
 | `sql/01_schema_simkos.sql` | Tenggat pembayaran 24 jam sejak pengajuan disetujui admin; tenggat unggah ulang setelah pembayaran ditolak adalah 30 menit. |
 | `scripts/expire_approved_applications.php` | Job CLI untuk membatalkan pengajuan yang melewati tenggat. |
+| `scripts/repair_accepted_rentals.php` | Pemulihan CLI untuk pembayaran pengajuan yang sudah diterima tetapi data sewanya belum terbentuk. |
 | `sql/02_data_demo_simkos.sql` | Data kamar dan akun demo untuk presentasi. |
 
 ## 3. Login dan penentuan role
@@ -104,9 +105,9 @@ flowchart TD
 2. Admin memilih setujui atau tolak dari halaman data penghuni. Jika disetujui, sistem memulai tenggat pembayaran 24 jam dan menampilkannya di Notifikasi serta di bawah catatan pada halaman pembayaran. Jika pembayaran ditolak, calon penghuni memiliki waktu 30 menit untuk mengunggah ulang.
 3. Jika pembayaran belum diajukan sampai tenggat berakhir, status menjadi `kedaluwarsa` dan kamar tersedia kembali. Pembayaran yang diajukan tepat waktu masuk ke daftar verifikasi admin; bukti unggahan opsional untuk simulasi.
 4. Jika admin menolak pembayaran, calon dapat mengirim pembayaran lagi. Jika admin menerima, sistem membuat sewa, menandai kamar terisi, dan role efektif akun menjadi penghuni.
-5. Perubahan transaksi selama alur dicatat per sesi PHP. Saat browser mendeteksi refresh, `assets/js/reset_demo_on_reload.js` mengirim reset ke `reset_demo.php`; helper menghapus baris yang dibuat simulasi dan memulihkan baris yang diubah. Data dasar akun/kamar tetap ada.
+5. Secara default, refresh tidak menjalankan reset sehingga perubahan tersimpan di PostgreSQL tetap ada. Untuk demo lokal saja, set `SIMKOS_DEMO_RESET_ON_RELOAD=true`; halaman kemudian mengirim reset ke `reset_demo.php` saat browser di-refresh dan helper mengembalikan perubahan yang dicatat oleh sesi itu. Alur pengajuan/pembayaran lintas role dan aktivasi sewa tetap dipertahankan.
 
-Reset ini berlaku untuk alur yang dilakukan dalam browser/sesi yang sama. Jangan gunakan perilaku demo ini sebagai mekanisme reset data untuk pengguna produksi atau beberapa browser bersamaan. Data transaksi lama yang dibuat sebelum fitur rollback dipasang tidak termasuk daftar perubahan dan tidak akan ikut dihapus.
+Jika reset demo diaktifkan, reset hanya berlaku untuk perubahan yang dicatat oleh sesi browser tersebut. Jangan aktifkan opsi ini untuk pengguna produksi atau beberapa browser bersamaan. Data transaksi lama yang dibuat sebelum fitur rollback dipasang tidak termasuk daftar perubahan dan tidak akan ikut dihapus.
 
 ## 6. Database dan data demo
 
@@ -114,8 +115,9 @@ Reset ini berlaku untuk alur yang dilakukan dalam browser/sesi yang sama. Jangan
 2. Jalankan `sql/01_schema_simkos.sql` satu kali untuk membuat seluruh tabel, ENUM, relasi, constraint, dan index SIMKOS, termasuk balasan masukan serta kolom waktu verifikasi pembayaran.
 3. Untuk database lama yang belum memiliki struktur balasan masukan, jalankan `sql/03_migrasi_balasan_masukan.sql` satu kali.
 4. Untuk database lama yang belum memiliki kolom waktu verifikasi pembayaran, jalankan `sql/04_migrasi_waktu_verifikasi_pembayaran.sql` satu kali.
-5. Jika membutuhkan akun dan data untuk pengujian/presentasi, jalankan `sql/02_data_demo_simkos.sql` setelah file schema selesai.
-6. Sesuaikan koneksi pada `database/database.php` dengan server lokal. Jangan menaruh kredensial produksi di repository.
+5. Untuk memperbaiki status kamar lama yang masih `terisi` tanpa sewa aktif, jalankan `sql/05_perbaiki_status_kamar.sql` satu kali.
+6. Jika membutuhkan akun dan data untuk pengujian/presentasi, jalankan `sql/02_data_demo_simkos.sql` setelah file schema selesai.
+7. Sesuaikan koneksi pada `database/database.php` dengan server lokal. Jangan menaruh kredensial produksi di repository.
 
 **Catatan:** file schema ditujukan untuk menyiapkan database baru. Jangan menjalankan file schema ini langsung pada database lama yang sudah berisi data tanpa meninjau perbedaan struktur terlebih dahulu; gunakan migrasi yang sesuai.
 
@@ -123,10 +125,13 @@ Akun demo yang dicantumkan di `sql/02_data_demo_simkos.sql`:
 
 | Akun | Kata sandi demo | Hasil login |
 | --- | --- | --- |
-| `penghuni@simkos.test` | `penghuni123` | Penghuni dengan sewa aktif (Kamar A). |
-| `calon@simkos.test` | `penghuni123` | Calon penghuni tanpa sewa aktif; dapat melihat kamar B, C, dan D. |
+| `admin@simkos.test` | `SimkosDemo!2026` | Admin untuk menguji fitur admin. |
+| `calon@simkos.test` | `SimkosDemo!2026` | Calon penghuni tanpa sewa aktif; dapat melihat kamar B, C, dan D. |
+| `penghuni@simkos.test` | `SimkosDemo!2026` | Penghuni aktif dengan tagihan berjalan yang siap diajukan. |
+| Email asli yang diatur di seed SQL | `SimkosDemo!2026` untuk akun baru | Penghuni aktif untuk menguji OTP lupa kata sandi; jika email sudah menjadi akun penghuni, kata sandi lama dipertahankan. |
+| `terlambat@simkos.test` | `SimkosDemo!2026` | Penghuni aktif dengan tagihan bulan berjalan yang terlambat. |
 
-Gunakan akun demo hanya untuk lingkungan lokal/presentasi.
+Gunakan akun demo hanya untuk lingkungan lokal/presentasi. Seed akan membuat kamar A, E, dan F terisi serta B, C, dan D kosong. Ganti email OTP di seed dengan alamat yang dapat menerima email sebelum menjalankannya.
 
 ### Langkah singkat untuk demo calon penghuni
 
@@ -144,8 +149,10 @@ Gunakan akun demo hanya untuk lingkungan lokal/presentasi.
 - Jalankan Apache dari XAMPP dan pastikan ekstensi PDO PostgreSQL tersedia serta PostgreSQL aktif.
 - Buka `http://localhost/simkos_pbl/`; pengguna yang belum login akan diarahkan ke halaman login.
 - Jika source dikerjakan di folder lain, sinkronkan file yang berubah ke salinan `htdocs` sebelum memeriksa browser.
+- Untuk deploy, pastikan `SIMKOS_DEMO_RESET_ON_RELOAD` tidak disetel ke `true`; nilai default-nya `false`.
 - Lakukan hard refresh (`Ctrl+F5`) ketika perubahan CSS belum tampak.
 - Untuk pembatalan tepat waktu saat tidak ada halaman SIMKOS yang terbuka, buat tugas Windows Task Scheduler yang menjalankan `C:\xampp\php\php.exe C:\xampp\htdocs\simkos_pbl\scripts\expire_approved_applications.php` setiap 1 menit. Timer pada halaman tetap berjalan langsung; tanpa tugas ini, status database diperbarui saat halaman calon penghuni berikutnya dibuka atau timer aktif mencapai nol.
+- Jika ada pembayaran pengajuan berstatus diterima tetapi sewa/kamar belum aktif akibat reset versi lama, jalankan pemulihan satu kali: `C:\xampp\php\php.exe C:\xampp\htdocs\simkos_pbl\scripts\repair_accepted_rentals.php`. Script hanya memulihkan sewa yang kamarnya masih kosong dan tidak memiliki sewa aktif lain.
 
 ## 8. Catatan untuk pekerjaan berikutnya
 

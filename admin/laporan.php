@@ -21,20 +21,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($isiBalasan === '') {
             $error = 'Balasan tidak boleh kosong.';
         } else {
-            $cek = $pdo->prepare('SELECT id_saran FROM saran_kritik WHERE id_saran = ?');
-            $cek->execute([$idSaran]);
-            if ($cek->fetchColumn()) {
-                $st = $pdo->prepare(
-                    'INSERT INTO balasan_masukan (id_saran, id_admin, isi_balasan) VALUES (?, ?, ?)'
-                );
-                $st->execute([$idSaran, (int) $user['id_akun'], $isiBalasan]);
-                header('Location: laporan.php');
-                exit;
+            $pdo->beginTransaction();
+            try {
+                $cek = $pdo->prepare("SELECT id_saran, status FROM saran_kritik WHERE id_saran = ? FOR UPDATE");
+                $cek->execute([$idSaran]);
+                $saran = $cek->fetch();
+                if ($saran && $saran['status'] === 'belum_dibaca') {
+                    $st = $pdo->prepare(
+                        'INSERT INTO balasan_masukan (id_saran, id_admin, isi_balasan) VALUES (?, ?, ?) RETURNING id_balasan'
+                    );
+                    $st->execute([$idSaran, (int) $user['id_akun'], $isiBalasan]);
+                    demo_track_insert('balasan_masukan', (int) $st->fetchColumn());
+                    $pdo->commit();
+                    header('Location: laporan.php');
+                    exit;
+                }
+                $pdo->rollBack();
+                $error = $saran ? 'Laporan ini sudah ditangani.' : 'Masukan tidak ditemukan.';
+            } catch (Throwable $e) {
+                if ($pdo->inTransaction()) $pdo->rollBack();
+                throw $e;
             }
-            $error = 'Masukan tidak ditemukan.';
         }
     } elseif ($idSaran && $aksi === 'dibaca') {
-        $st = $pdo->prepare("UPDATE saran_kritik SET status = 'diproses' WHERE id_saran = ? AND status = 'belum_dibaca'");
+        demo_track_before_change('saran_kritik', $idSaran);
+        $st = $pdo->prepare("UPDATE saran_kritik SET status = 'diproses', notifikasi_dibaca = TRUE WHERE id_saran = ? AND status = 'belum_dibaca'");
         $st->execute([$idSaran]);
         header('Location: laporan.php');
         exit;
@@ -130,17 +141,17 @@ include __DIR__ . '/../includes/header.php';
                             <?php endif; ?>
 
                             <div class="laporan-actions">
-                                <details class="laporan-reply">
-                                    <summary class="laporan-btn btn-balas">Balas</summary>
-                                    <form method="post" class="laporan-reply-form">
+                                <?php if ($item['status'] === 'belum_dibaca'): ?>
+                                    <details class="laporan-reply">
+                                      <summary class="laporan-btn btn-balas">Balas</summary>
+                                      <form method="post" class="laporan-reply-form">
                                         <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
                                         <input type="hidden" name="id_saran" value="<?= (int) $item['id_saran'] ?>">
                                         <input type="hidden" name="aksi" value="balas">
                                         <textarea name="isi_balasan" rows="3" required placeholder="Tulis balasan untuk penghuni..."></textarea>
                                         <button class="laporan-btn btn-balas" type="submit">Kirim Balasan</button>
-                                    </form>
-                                </details>
-                                <?php if ($item['status'] === 'belum_dibaca'): ?>
+                                      </form>
+                                    </details>
                                     <form method="post">
                                         <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
                                         <input type="hidden" name="id_saran" value="<?= (int) $item['id_saran'] ?>">
@@ -163,7 +174,7 @@ include __DIR__ . '/../includes/header.php';
                             ?>
                             <?php foreach ($balasanItem as $balasan): ?>
                                 <div class="laporan-admin-reply">
-                                    <strong>Balasan Admin</strong>
+                                    <b>Balasan Admin</b>
                                     <p><?= nl2br(h($balasan['isi_balasan'])) ?></p>
                                     <small><?= h(date('j M Y H:i', strtotime($balasan['tanggal_balasan']))) ?></small>
                                 </div>
