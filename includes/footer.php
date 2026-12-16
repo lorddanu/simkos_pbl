@@ -32,7 +32,7 @@
 <script src="../assets/js/reset_demo_on_reload.js"></script>
 <?php endif; ?>
 <script src="../assets/js/profile_menu.js?v=profile-menu-2"></script>
-<script src="../assets/js/admin_dashboard.js?v=nav-confirm-end-rental-3"></script>
+<script src="../assets/js/admin_dashboard.js?v=pdf-payment-report-1"></script>
 <script>
 (() => {
   const backButton = document.querySelector('[data-admin-back]');

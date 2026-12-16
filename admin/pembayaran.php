@@ -198,29 +198,88 @@ foreach ($laporanTahun as $row) {
     $ringkasanBulanan[$kunciBulan]['jumlah']++;
 }
 
-/* Ekspor CSV untuk laporan bulanan maupun tahunan. */
+/* Ekspor PDF laporan status dan uang masuk penghuni per bulan. */
 $jenisUnduhan = $_GET['unduh'] ?? '';
-if (in_array($jenisUnduhan, ['bulan', 'tahun'], true)) {
-    $dataEkspor = $jenisUnduhan === 'tahun' ? $laporanTahun : $laporanBulan;
-    $periodeEkspor = $jenisUnduhan === 'tahun' ? (string) $tahunSekarang : $bulanDipilih;
-    $namaFile = 'laporan-pembayaran-' . $periodeEkspor . '.csv';
-    header('Content-Type: text/csv; charset=UTF-8');
-    header('Content-Disposition: attachment; filename="' . $namaFile . '"');
-    $output = fopen('php://output', 'w');
-    fwrite($output, "\xEF\xBB\xBF");
-    fputcsv($output, ['Nama Penghuni', 'Nomor Kamar', 'Tanggal Pembayaran', 'Nominal', 'Status']);
-    foreach ($dataEkspor as $row) {
-        fputcsv($output, [
-            $row['nama_penghuni'],
-            $row['nomor_kamar'] ?? '-',
-            $row['tanggal_upload'],
-            (float) $row['jumlah'],
-            'Diterima'
-        ]);
+if ($jenisUnduhan === 'bulan') {
+    $sqlEkspor = "WITH periode_pembayaran AS (
+                      SELECT p.id_pembayaran, p.id_sewa, p.id_pengajuan_sewa,
+                             p.jumlah, p.tanggal_upload, p.status_verifikasi,
+                             p.periode,
+                             COALESCE(
+                                 p.periode_sampai,
+                                 TO_CHAR(
+                                     TO_DATE(p.periode || '-01', 'YYYY-MM-DD')
+                                     + ((GREATEST(p.jumlah_bulan, 1) - 1) * INTERVAL '1 month'),
+                                     'YYYY-MM'
+                                 )
+                             ) AS periode_sampai
+                        FROM pembayaran p
+                   )
+                   SELECT ph.nama AS nama_penghuni,
+                          k.nomor_kamar,
+                          CASE
+                              WHEN EXISTS (
+                                  SELECT 1 FROM periode_pembayaran pp
+                                   WHERE pp.status_verifikasi = 'diterima'
+                                     AND pp.periode <= ? AND pp.periode_sampai >= ?
+                                     AND (pp.id_sewa = s.id_sewa OR pp.id_pengajuan_sewa = s.id_pengajuan)
+                              ) THEN 'Lunas'
+                              WHEN EXISTS (
+                                  SELECT 1 FROM periode_pembayaran pp
+                                   WHERE pp.status_verifikasi = 'menunggu'
+                                     AND pp.periode <= ? AND pp.periode_sampai >= ?
+                                     AND (pp.id_sewa = s.id_sewa OR pp.id_pengajuan_sewa = s.id_pengajuan)
+                              ) THEN 'Menunggu verifikasi'
+                              WHEN EXISTS (
+                                  SELECT 1 FROM periode_pembayaran pp
+                                   WHERE pp.status_verifikasi = 'ditolak'
+                                     AND pp.periode <= ? AND pp.periode_sampai >= ?
+                                     AND (pp.id_sewa = s.id_sewa OR pp.id_pengajuan_sewa = s.id_pengajuan)
+                              ) THEN 'Ditolak'
+                              ELSE 'Belum bayar'
+                          END AS status_pembayaran,
+                          COALESCE((
+                              SELECT SUM(pp.jumlah)
+                                FROM periode_pembayaran pp
+                               WHERE pp.status_verifikasi = 'diterima'
+                                 AND pp.tanggal_upload >= ? AND pp.tanggal_upload < ?
+                                 AND (pp.id_sewa = s.id_sewa OR pp.id_pengajuan_sewa = s.id_pengajuan)
+                          ), 0) AS uang_masuk
+                     FROM sewa s
+                     JOIN penghuni ph ON ph.id_penghuni = s.id_penghuni
+                     JOIN kamar k ON k.id_kamar = s.id_kamar
+                    WHERE s.tanggal_mulai < ?
+                      AND (s.tanggal_selesai IS NULL OR s.tanggal_selesai >= ?)
+                       OR EXISTS (
+                           SELECT 1 FROM periode_pembayaran pp
+                            WHERE pp.status_verifikasi = 'diterima'
+                              AND pp.tanggal_upload >= ? AND pp.tanggal_upload < ?
+                              AND (pp.id_sewa = s.id_sewa OR pp.id_pengajuan_sewa = s.id_pengajuan)
+                       )
+                    ORDER BY k.nomor_kamar, ph.nama";
+    $stEkspor = $pdo->prepare($sqlEkspor);
+    $stEkspor->execute([
+        $bulanDipilih, $bulanDipilih,
+        $bulanDipilih, $bulanDipilih,
+        $bulanDipilih, $bulanDipilih,
+        $awalBulan, $awalBulanBerikut,
+        $awalBulanBerikut, $awalBulan,
+        $awalBulan, $awalBulanBerikut,
+    ]);
+    $rowsEkspor = $stEkspor->fetchAll();
+    $totalEkspor = array_sum(array_map(static fn($row) => (float) $row['uang_masuk'], $rowsEkspor));
+    foreach ($rowsEkspor as &$rowEkspor) {
+        $rowEkspor['uang_masuk_label'] = 'Rp ' . number_format((float) $rowEkspor['uang_masuk'], 0, ',', '.');
     }
-    fputcsv($output, []);
-    fputcsv($output, ['Total Pendapatan', '', '', $jenisUnduhan === 'tahun' ? $totalTahun : $totalBulan, '']);
-    fclose($output);
+    unset($rowEkspor);
+
+    require_once __DIR__ . '/../includes/payment_report_pdf.php';
+    $pdf = simkosPaymentReportPdf($rowsEkspor, $totalEkspor, $bulanDipilihLabel ?? date('F Y', strtotime($awalBulan)));
+    $namaFile = 'laporan-pembayaran-' . $bulanDipilih . '.pdf';
+    header('Content-Type: application/pdf');
+    header('Content-Disposition: attachment; filename="' . $namaFile . '"');
+    header('Content-Length: ' . strlen($pdf));
+    echo $pdf;
     exit;
 }
 
