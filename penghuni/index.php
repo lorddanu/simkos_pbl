@@ -37,14 +37,31 @@ $bayarTerakhirDiterima = null;
 if ($sewa) {
     // Cari pembayaran terakhir yang sudah disetujui, termasuk pembayaran booking awal.
     $st = $pdo->prepare(
-        "SELECT periode, COALESCE(periode_sampai, periode) AS periode_sampai
-           FROM pembayaran
-          WHERE (id_sewa = ?
-             OR id_pengajuan_sewa = (
+        "SELECT p.periode,
+                COALESCE(
+                    p.periode_sampai,
+                    TO_CHAR(
+                        TO_DATE(p.periode || '-01', 'YYYY-MM-DD')
+                            + ((GREATEST(COALESCE(ps.jumlah_bulan, p.jumlah_bulan, 1), 1) - 1) * INTERVAL '1 month'),
+                        'YYYY-MM'
+                    )
+                ) AS periode_sampai
+           FROM pembayaran p
+           LEFT JOIN pengajuan_sewa ps ON ps.id_pengajuan = p.id_pengajuan_sewa
+          WHERE (p.id_sewa = ?
+             OR p.id_pengajuan_sewa = (
                  SELECT id_pengajuan FROM sewa WHERE id_sewa = ?
              ))
-            AND status_verifikasi = 'diterima'
-          ORDER BY COALESCE(periode_sampai, periode) DESC, id_pembayaran DESC
+            AND p.status_verifikasi = 'diterima'
+          ORDER BY COALESCE(
+                       p.periode_sampai,
+                       TO_CHAR(
+                           TO_DATE(p.periode || '-01', 'YYYY-MM-DD')
+                               + ((GREATEST(COALESCE(ps.jumlah_bulan, p.jumlah_bulan, 1), 1) - 1) * INTERVAL '1 month'),
+                           'YYYY-MM'
+                       )
+                   ) DESC,
+                   p.id_pembayaran DESC
           LIMIT 1"
     );
     $st->execute([$sewa['id_sewa'], $sewa['id_sewa']]);
@@ -80,14 +97,24 @@ $bayar = null;
 if ($sewa) {
     // Pembayaran yang mencakup periode tagihan berikutnya, termasuk pembayaran booking awal.
     $st = $pdo->prepare(
-        'SELECT id_pembayaran, id_pengajuan_sewa, file_bukti, status_verifikasi, notifikasi_dibaca, periode, periode_sampai, jumlah_bulan
-           FROM pembayaran
-          WHERE (id_sewa = ?
-             OR id_pengajuan_sewa = (
+        "SELECT p.id_pembayaran, p.id_pengajuan_sewa, p.file_bukti, p.status_verifikasi,
+                p.notifikasi_dibaca, p.periode, p.periode_sampai, p.jumlah_bulan
+           FROM pembayaran p
+           LEFT JOIN pengajuan_sewa ps ON ps.id_pengajuan = p.id_pengajuan_sewa
+          WHERE (p.id_sewa = ?
+             OR p.id_pengajuan_sewa = (
                  SELECT id_pengajuan FROM sewa WHERE id_sewa = ?
              ))
-            AND periode <= ? AND COALESCE(periode_sampai, periode) >= ?
-          ORDER BY id_pembayaran DESC LIMIT 1'
+            AND p.periode <= ?
+            AND COALESCE(
+                    p.periode_sampai,
+                    TO_CHAR(
+                        TO_DATE(p.periode || '-01', 'YYYY-MM-DD')
+                            + ((GREATEST(COALESCE(ps.jumlah_bulan, p.jumlah_bulan, 1), 1) - 1) * INTERVAL '1 month'),
+                        'YYYY-MM'
+                    )
+                ) >= ?
+          ORDER BY p.id_pembayaran DESC LIMIT 1"
     );
     $st->execute([$sewa['id_sewa'], $sewa['id_sewa'], $periode, $periode]);
     $bayar = $st->fetch() ?: null;

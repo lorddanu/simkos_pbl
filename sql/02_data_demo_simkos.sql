@@ -15,7 +15,7 @@ BEGIN;
 DO $demo$
 DECLARE
     v_hash TEXT := '$2y$10$btczh0KtQSQqZSrB5tn5eOE9aGrnNskk8kjLFEkpEQcd4THMDniB2';
-    v_email_reset TEXT := 'GANTI_DENGAN_EMAIL_ASLI';
+    v_email_reset TEXT := 'dannnonton@gmail.com';
     v_person INT;
     v_room INT;
     v_lease INT;

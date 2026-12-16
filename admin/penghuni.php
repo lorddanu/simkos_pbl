@@ -176,6 +176,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (isset($_POST['aksi_akhiri_riwayat'])) {
+        $kembaliKeTabPenghuni = false;
         $tanggalSelesai = trim($_POST['tanggal_selesai'] ?? '');
         $tanggalValid = DateTime::createFromFormat('!Y-m-d', $tanggalSelesai);
         $hariIni = new DateTime('today');
@@ -226,13 +227,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // Status kamar tidak otomatis dikosongkan; admin perlu memastikan penghuni sudah keluar.
             $pdo->commit();
-            $_SESSION['flash_penghuni'] = 'Riwayat sewa berhasil diakhiri. Riwayat pembayaran dan data penghuni tetap tersimpan.';
+            $_SESSION['flash_admin'] = 'Riwayat sewa berhasil diakhiri. Riwayat pembayaran dan data penghuni tetap tersimpan.';
+            $kembaliKeTabPenghuni = true;
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
             $_SESSION['flash_penghuni'] = $e instanceof RuntimeException
                 ? $e->getMessage()
                 : 'Riwayat sewa gagal diakhiri.';
             if (!$e instanceof RuntimeException) error_log($e->getMessage());
+        }
+
+        if ($kembaliKeTabPenghuni) {
+            header('Location: kamar.php?tab=penghuni');
+            exit;
         }
 
         kembaliKePenghuni($idPenghuni);
@@ -331,12 +338,22 @@ include __DIR__ . '/../includes/header.php';
       <h2>Akhiri Riwayat Sewa</h2>
       <?php if ($sewaAktif): ?>
         <p>Gunakan fitur ini ketika penghuni sudah selesai menyewa. Riwayat kamar dan pembayaran akan tetap tersimpan. Status kamar tidak otomatis berubah menjadi kosong.</p>
-        <form method="post" class="penghuni-end-form" onsubmit="return confirm('Yakin ingin mengakhiri riwayat sewa penghuni ini?');">
+        <form method="post" class="penghuni-end-form" id="formAkhiriRiwayat">
           <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
           <input type="hidden" name="aksi_akhiri_riwayat" value="1">
           <label for="tanggal_selesai">Tanggal Selesai Sewa</label>
           <input type="date" id="tanggal_selesai" name="tanggal_selesai" value="<?= date('Y-m-d') ?>" min="<?= h($penghuni['tanggal_mulai']) ?>" max="<?= date('Y-m-d') ?>" required>
-          <button type="submit">Akhiri Riwayat</button>
+          <button type="button" id="btnBukaKonfirmasiAkhiriRiwayat">Akhiri Riwayat</button>
+          <div class="popup-overlay" id="popupKonfirmasiAkhiriRiwayat" hidden>
+            <div class="popup-hapus" role="dialog" aria-modal="true" aria-labelledby="judulKonfirmasiAkhiriRiwayat">
+              <h3 id="judulKonfirmasiAkhiriRiwayat">Akhiri Riwayat Sewa?</h3>
+              <p id="teksKonfirmasiAkhiriRiwayat">Yakin ingin mengakhiri riwayat sewa penghuni ini?</p>
+              <div class="popup-hapus-actions">
+                <button type="button" id="btnBatalKonfirmasiAkhiriRiwayat">Batal</button>
+                <button type="submit" id="btnKonfirmasiAkhiriRiwayat">Ya, Akhiri</button>
+              </div>
+            </div>
+          </div>
         </form>
       <?php else: ?>
         <p>Penghuni ini tidak memiliki riwayat sewa aktif. Riwayat sebelumnya tetap dapat dilihat melalui halaman Riwayat Penghuni.</p>

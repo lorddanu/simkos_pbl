@@ -4,6 +4,12 @@
         document.querySelectorAll('.nav-link').forEach(button => {
             button.addEventListener('click', () => {
                 const pageId = button.dataset.page;
+                const targetSection = pageId ? document.getElementById(pageId) : null;
+
+                // Tautan navigasi bawah membuka halaman PHP terpisah. Jangan
+                // menyembunyikan section aktif sebelum browser berpindah halaman;
+                // halaman yang di-cache browser bisa kembali dalam keadaan kosong.
+                if (!targetSection || !targetSection.classList.contains('page-section')) return;
 
                 // Tampilkan halaman yang dipilih
                 document.querySelectorAll('.page-section').forEach(section => {
@@ -439,6 +445,35 @@ document.getElementById('btnBatalHapus')?.addEventListener('click', () => {
 
     popupAkhiriSewa?.addEventListener('click', event => {
         if (event.target === popupAkhiriSewa) popupAkhiriSewa.hidden = true;
+    });
+
+    // Konfirmasi visual sebelum mengakhiri riwayat dari halaman edit penghuni.
+    const popupKonfirmasiRiwayat = document.getElementById('popupKonfirmasiAkhiriRiwayat');
+    const tombolBukaKonfirmasiRiwayat = document.getElementById('btnBukaKonfirmasiAkhiriRiwayat');
+    const tombolBatalKonfirmasiRiwayat = document.getElementById('btnBatalKonfirmasiAkhiriRiwayat');
+    const tanggalSelesaiRiwayat = document.getElementById('tanggal_selesai');
+
+    tombolBukaKonfirmasiRiwayat?.addEventListener('click', () => {
+        if (!tanggalSelesaiRiwayat?.reportValidity()) return;
+
+        const tanggal = new Date(tanggalSelesaiRiwayat.value + 'T00:00:00');
+        const tanggalLabel = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(tanggal);
+        document.getElementById('teksKonfirmasiAkhiriRiwayat').textContent =
+            'Yakin ingin mengakhiri riwayat sewa ini dengan tanggal selesai ' + tanggalLabel + '? Riwayat pembayaran dan data penghuni tetap disimpan.';
+        popupKonfirmasiRiwayat.hidden = false;
+        tombolBatalKonfirmasiRiwayat?.focus();
+    });
+
+    tombolBatalKonfirmasiRiwayat?.addEventListener('click', () => {
+        popupKonfirmasiRiwayat.hidden = true;
+        tombolBukaKonfirmasiRiwayat?.focus();
+    });
+
+    popupKonfirmasiRiwayat?.addEventListener('click', event => {
+        if (event.target === popupKonfirmasiRiwayat) {
+            popupKonfirmasiRiwayat.hidden = true;
+            tombolBukaKonfirmasiRiwayat?.focus();
+        }
     });
 
 // Balas admin

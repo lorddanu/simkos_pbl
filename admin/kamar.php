@@ -100,7 +100,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['aksi_ubah_status_kama
     $statusInput = trim($_POST['status'] ?? '');
     $statusMap = [
         'Kosong' => 'kosong',
-        'Terisi' => 'terisi',
         'Tidak tersedia' => 'tidak tersedia',
     ];
     $statusBaru = $statusMap[$statusInput] ?? null;
@@ -272,7 +271,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['aksi_pengajuan'])) {
             $st = $pdo->prepare(
                 "UPDATE pengajuan_sewa
                     SET status = 'menunggu_pembayaran', ditinjau_oleh = ?, ditinjau_pada = NOW(),
-                        batas_pembayaran = NOW() + INTERVAL '24 hours', batas_upload_ulang = NULL,
+                        batas_pembayaran = (NOW() AT TIME ZONE 'Asia/Jakarta') + INTERVAL '24 hours', batas_upload_ulang = NULL,
                         catatan_admin = NULL, notifikasi_dibaca = FALSE, diperbarui_pada = NOW()
                 WHERE id_pengajuan = ?"
             );
@@ -718,21 +717,6 @@ include __DIR__ . '/../includes/header.php';
                         <strong>Tidak tersedia</strong>
                         <small>
                             Renovasi atau ditutup sementara, tidak tampil di halaman publik.
-                        </small>
-                    </span>
-                </label>
-
-                <label class="status-option">
-                    <input
-                        type="radio"
-                        name="status"
-                        value="Terisi"
-                    >
-
-                    <span class="status-option-info">
-                        <strong>Terisi</strong>
-                        <small>
-                            Kamar sedang dihuni oleh penghuni aktif.
                         </small>
                     </span>
                 </label>

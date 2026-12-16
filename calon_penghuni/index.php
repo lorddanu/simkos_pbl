@@ -28,8 +28,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi'] ?? '') === 'expire_
         $pdo->beginTransaction();
         $st = $pdo->prepare(
             "SELECT status,
-                    (status = 'menunggu_pembayaran' AND (batas_pembayaran IS NULL OR batas_pembayaran <= NOW())) AS waktu_habis,
-                    (status = 'pembayaran_ditolak' AND (batas_upload_ulang IS NULL OR batas_upload_ulang <= NOW())) AS unggah_ulang_habis
+                    (status = 'menunggu_pembayaran' AND (batas_pembayaran IS NULL OR batas_pembayaran <= (NOW() AT TIME ZONE 'Asia/Jakarta'))) AS waktu_habis,
+                    (status = 'pembayaran_ditolak' AND (batas_upload_ulang IS NULL OR batas_upload_ulang <= (NOW() AT TIME ZONE 'Asia/Jakarta'))) AS unggah_ulang_habis
                FROM pengajuan_sewa
               WHERE id_pengajuan = ? AND id_penghuni = ? FOR UPDATE"
         );
@@ -80,8 +80,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi'] ?? '') === 'expire_
 $stExpire = $pdo->prepare(
     "SELECT id_pengajuan FROM pengajuan_sewa
       WHERE id_penghuni = ? AND (
-        (status = 'menunggu_pembayaran' AND (batas_pembayaran IS NULL OR batas_pembayaran <= NOW()))
-        OR (status = 'pembayaran_ditolak' AND (batas_upload_ulang IS NULL OR batas_upload_ulang <= NOW()))
+        (status = 'menunggu_pembayaran' AND (batas_pembayaran IS NULL OR batas_pembayaran <= (NOW() AT TIME ZONE 'Asia/Jakarta')))
+        OR (status = 'pembayaran_ditolak' AND (batas_upload_ulang IS NULL OR batas_upload_ulang <= (NOW() AT TIME ZONE 'Asia/Jakarta')))
       )"
 );
 $stExpire->execute([(int) ($user['id_penghuni'] ?? 0)]);
@@ -91,8 +91,8 @@ foreach ($stExpire->fetchAll(PDO::FETCH_COLUMN) as $expiredId) {
 $stExpire = $pdo->prepare(
     "UPDATE pengajuan_sewa SET status = 'kedaluwarsa', diperbarui_pada = NOW()
       WHERE id_penghuni = ? AND (
-        (status = 'menunggu_pembayaran' AND batas_pembayaran IS NOT NULL AND batas_pembayaran <= NOW())
-        OR (status = 'pembayaran_ditolak' AND batas_upload_ulang IS NOT NULL AND batas_upload_ulang <= NOW())
+        (status = 'menunggu_pembayaran' AND batas_pembayaran IS NOT NULL AND batas_pembayaran <= (NOW() AT TIME ZONE 'Asia/Jakarta'))
+        OR (status = 'pembayaran_ditolak' AND batas_upload_ulang IS NOT NULL AND batas_upload_ulang <= (NOW() AT TIME ZONE 'Asia/Jakarta'))
       )"
 );
 $stExpire->execute([(int) ($user['id_penghuni'] ?? 0)]);
@@ -282,8 +282,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi'] ?? '') === 'kirim_p
                 $pdo->beginTransaction();
                 $st = $pdo->prepare(
                     "SELECT status,
-                            (status = 'menunggu_pembayaran' AND (batas_pembayaran IS NULL OR batas_pembayaran <= NOW())) AS waktu_habis,
-                            (status = 'pembayaran_ditolak' AND (batas_upload_ulang IS NULL OR batas_upload_ulang <= NOW())) AS unggah_ulang_habis
+                            (status = 'menunggu_pembayaran' AND (batas_pembayaran IS NULL OR batas_pembayaran <= (NOW() AT TIME ZONE 'Asia/Jakarta'))) AS waktu_habis,
+                            (status = 'pembayaran_ditolak' AND (batas_upload_ulang IS NULL OR batas_upload_ulang <= (NOW() AT TIME ZONE 'Asia/Jakarta'))) AS unggah_ulang_habis
                        FROM pengajuan_sewa WHERE id_pengajuan = ? AND id_penghuni = ? FOR UPDATE"
                 );
                 $st->execute([$idPengajuanBayar, (int) $user['id_penghuni']]);
@@ -308,6 +308,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi'] ?? '') === 'kirim_p
                 $hargaBulanan = (float) $pengajuanPembayaran['harga_bulanan'];
                 $totalPembayaran = $hargaBulanan * $jumlahBulanBayar;
                 $tanggalMulaiObj = new DateTimeImmutable($pengajuanPembayaran['tanggal_mulai']);
+                $periodeMulai = $tanggalMulaiObj->format('Y-m');
+                $periodeSampai = $tanggalMulaiObj->modify('first day of this month')
+                    ->modify('+' . ($jumlahBulanBayar - 1) . ' months')
+                    ->format('Y-m');
                 $tahunBulan = ((int) $tanggalMulaiObj->format('Y')) * 12 + ((int) $tanggalMulaiObj->format('n') - 1) + $jumlahBulanBayar;
                 $tahunAkhir = intdiv($tahunBulan, 12);
                 $bulanAkhir = ($tahunBulan % 12) + 1;
@@ -334,14 +338,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi'] ?? '') === 'kirim_p
 
                 $st = $pdo->prepare(
                     "INSERT INTO pembayaran
-                        (id_sewa, id_pengajuan_sewa, jumlah, tanggal_bayar, file_bukti, tanggal_upload, periode, catatan)
-                     VALUES (NULL, ?, ?, CURRENT_DATE, ?, NOW(), ?, ?) RETURNING id_pembayaran"
+                        (id_sewa, id_pengajuan_sewa, jumlah, tanggal_bayar, file_bukti, tanggal_upload,
+                         periode, periode_sampai, jumlah_bulan, catatan)
+                     VALUES (NULL, ?, ?, CURRENT_DATE, ?, NOW(), ?, ?, ?, ?) RETURNING id_pembayaran"
                 );
                 $st->execute([
                     $idPengajuanBayar,
                     $totalPembayaran,
                     $namaBukti,
-                    substr($pengajuanPembayaran['tanggal_mulai'], 0, 7),
+                    $periodeMulai,
+                    $periodeSampai,
+                    $jumlahBulanBayar,
                     trim($_POST['catatan'] ?? ''),
                 ]);
                 $idPembayaranBaru = (int) $st->fetchColumn();

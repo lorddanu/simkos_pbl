@@ -14,10 +14,10 @@ try {
             SET status = 'kedaluwarsa', diperbarui_pada = NOW()
           WHERE (
                 status = 'menunggu_pembayaran'
-                AND (batas_pembayaran IS NULL OR batas_pembayaran <= NOW())
+                AND (batas_pembayaran IS NULL OR batas_pembayaran <= (NOW() AT TIME ZONE 'Asia/Jakarta'))
             ) OR (
                 status = 'pembayaran_ditolak'
-                AND (batas_upload_ulang IS NULL OR batas_upload_ulang <= NOW())
+                AND (batas_upload_ulang IS NULL OR batas_upload_ulang <= (NOW() AT TIME ZONE 'Asia/Jakarta'))
             )
         RETURNING id_pengajuan"
     );
