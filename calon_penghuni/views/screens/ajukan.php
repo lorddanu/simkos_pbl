@@ -67,7 +67,7 @@
   const endInput = document.getElementById('tanggal_selesai');
   const monthInput = document.getElementById('bulan');
   const monthLabel = document.getElementById('bulan-label');
-  const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   const today = new Date().toISOString().slice(0, 10);
   let baseMonths = Number(monthInput.value) || 1;
   let endBaseline = endInput.value;

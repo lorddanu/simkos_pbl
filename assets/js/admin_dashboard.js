@@ -135,6 +135,7 @@ document.querySelectorAll('[data-ubah-status]').forEach(button => {
         document.getElementById('statusIdKamar').value = id;
         document.getElementById('statusNomorKamar').textContent = nomor;
         document.getElementById('statusSaatIni').textContent = status;
+        document.getElementById('catatanStatus').value = kartu.dataset.catatanStatus || '';
 
         const radioStatus = document.querySelectorAll(
             '#formUbahStatus input[name="status"]'
@@ -143,8 +144,6 @@ document.querySelectorAll('[data-ubah-status]').forEach(button => {
         radioStatus.forEach(radio => {
             radio.checked = radio.value === status;
         });
-
-        document.getElementById('catatanStatus').value = '';
 
         perbaruiPilihanStatus();
 

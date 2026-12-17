@@ -78,9 +78,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi_pembayaran'] ?? '') !
                 $pdo->prepare("UPDATE pembayaran SET status_verifikasi = 'ditolak', ditinjau_pada = NOW(), notifikasi_dibaca = FALSE WHERE id_pembayaran = ?")
                     ->execute([$idPembayaran]);
                 demo_track_before_change('pengajuan_sewa', (int) $pengajuanBayar['id_pengajuan']);
-                $pdo->prepare("UPDATE pengajuan_sewa SET status = 'pembayaran_ditolak', batas_upload_ulang = (NOW() AT TIME ZONE 'Asia/Jakarta') + INTERVAL '30 minutes', catatan_admin = ?, ditinjau_oleh = ?, ditinjau_pada = NOW(), notifikasi_dibaca = FALSE, diperbarui_pada = NOW() WHERE id_pengajuan = ?")
+                $pdo->prepare("UPDATE pengajuan_sewa SET status = 'pembayaran_ditolak', batas_upload_ulang = NULL, catatan_admin = ?, ditinjau_oleh = ?, ditinjau_pada = NOW(), notifikasi_dibaca = FALSE, diperbarui_pada = NOW() WHERE id_pengajuan = ?")
                     ->execute([$alasan !== '' ? $alasan : null, (int) $user['id_akun'], $pengajuanBayar['id_pengajuan']]);
-                $_SESSION['flash_admin'] = 'Pembayaran ditolak. Calon penghuni dapat mengajukan pembayaran kembali.';
+                $_SESSION['flash_admin'] = 'Pembayaran ditolak. Hitungan 30 menit dimulai saat calon membuka notifikasi.';
             } else {
                 throw new RuntimeException('Aksi pembayaran tidak dikenal.');
             }

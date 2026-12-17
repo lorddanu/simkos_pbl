@@ -2859,6 +2859,7 @@ body.admin-app {
 /* Elemen kecil pada daftar pengajuan dan pratinjau bukti pembayaran. */
 .application-email{display:block;margin-top:4px}
 .payment-proof-image{display:block;max-width:280px;max-height:280px;width:auto;height:auto;object-fit:contain;border-radius:8px;margin:8px 0}
+.admin-app .photo-upload-error{padding:9px 11px;margin:6px 0;border-color:#f2b8b8;background:#fff0f0;color:#a32727;font-size:12px}
 
 /* Halaman pembayaran: manfaatkan ruang layar desktop, tetap ringkas di mobile. */
 @media (min-width: 768px) {

@@ -10,6 +10,7 @@ $pdo = db();
 
 function validasiFotoKamar(?array $file): ?string {
     if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) return null;
+    if (in_array($file['error'] ?? UPLOAD_ERR_OK, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) return 'Ukuran foto melewati batas unggah yang diizinkan server.';
     if (($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) return 'Foto gagal diunggah.';
     if (($file['size'] ?? 0) > 5 * 1024 * 1024) return 'Ukuran foto maksimal 5 MB.';
     if (empty($file['tmp_name']) || !is_uploaded_file($file['tmp_name'])) return 'File foto tidak valid.';
@@ -98,18 +99,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['aksi_ubah_status_kama
 
     $idKamar = filter_var($_POST['id_kamar'] ?? null, FILTER_VALIDATE_INT);
     $statusInput = trim($_POST['status'] ?? '');
+    $catatanStatus = trim($_POST['catatan'] ?? '');
     $statusMap = [
         'Kosong' => 'kosong',
         'Tidak tersedia' => 'tidak tersedia',
     ];
     $statusBaru = $statusMap[$statusInput] ?? null;
 
-    if (!$idKamar || !$statusBaru) {
+    if (!$idKamar || !$statusBaru || mb_strlen($catatanStatus) > 500) {
         $_SESSION['flash_admin'] = 'ID kamar atau status baru tidak valid.';
     } else {
         try {
-            $st = $pdo->prepare('UPDATE kamar SET status = :status WHERE id_kamar = :id');
-            $st->execute([':status' => $statusBaru, ':id' => $idKamar]);
+            $st = $pdo->prepare('UPDATE kamar SET status = :status, catatan_status = :catatan WHERE id_kamar = :id');
+            $st->execute([
+                ':status' => $statusBaru,
+                ':catatan' => $statusBaru === 'tidak tersedia' && $catatanStatus !== '' ? $catatanStatus : null,
+                ':id' => $idKamar,
+            ]);
             $_SESSION['flash_admin'] = $st->rowCount() > 0
                 ? 'Status kamar berhasil diperbarui.'
                 : 'Status kamar tidak berubah atau kamar tidak ditemukan.';
@@ -318,7 +324,7 @@ $pdo->exec(
         )"
 );
 
-$kamarList = $pdo->query('SELECT id_kamar, nomor_kamar, status, harga_bulanan, deskripsi, foto_kamar FROM kamar ORDER BY nomor_kamar')->fetchAll();
+$kamarList = $pdo->query('SELECT id_kamar, nomor_kamar, status, harga_bulanan, deskripsi, catatan_status, foto_kamar FROM kamar ORDER BY nomor_kamar')->fetchAll();
 $totalKamar = count($kamarList);
 $jumlahKamarKosong = count(array_filter($kamarList, static fn($k) => $k['status'] === 'kosong'));
 $st = $pdo->query(
@@ -457,7 +463,7 @@ include __DIR__ . '/../includes/header.php';
             <div class="daftar-kamar">
                 <?php if (!$kamarList): ?><p>Belum ada data kamar.</p><?php endif; ?>
                 <?php foreach ($kamarList as $kamar): ?>
-                    <article class="kamar-card" data-id="<?= (int) $kamar['id_kamar'] ?>" data-deskripsi="<?= h($kamar['deskripsi'] ?? '') ?>" data-status="<?= h($kamar['status']) ?>">
+                    <article class="kamar-card" data-id="<?= (int) $kamar['id_kamar'] ?>" data-deskripsi="<?= h($kamar['deskripsi'] ?? '') ?>" data-catatan-status="<?= h($kamar['catatan_status'] ?? '') ?>" data-status="<?= h($kamar['status']) ?>">
                         <?php if (!empty($kamar['foto_kamar'])): ?><img class="kamar-card-photo" src="../<?= h($kamar['foto_kamar']) ?>" alt="Foto kamar <?= h($kamar['nomor_kamar']) ?>"><?php endif; ?>
                         <div class="kamar-card-header">
                             <div><h3><?= h($kamar['nomor_kamar']) ?></h3><p>Rp <?= h(number_format((float) $kamar['harga_bulanan'], 0, ',', '.')) ?>/bulan</p></div>
@@ -569,6 +575,7 @@ include __DIR__ . '/../includes/header.php';
                 <textarea id="tambahDeskripsi" name="deskripsi" maxlength="2000" placeholder="Tuliskan deskripsi kamar"></textarea>
                 <label for="tambahFoto">Foto Kamar</label>
                 <input type="file" id="tambahFoto" name="foto_kamar" accept="image/jpeg,image/png,image/webp">
+                <p class="admin-feedback photo-upload-error" role="alert" hidden></p>
                 <small class="form-hint">JPG/PNG/WebP, maksimal 5 MB.</small>
 
 
@@ -622,6 +629,7 @@ include __DIR__ . '/../includes/header.php';
                 <textarea id="ubahDeskripsi" name="deskripsi" maxlength="2000" placeholder="Deskripsi kamar"></textarea>
                 <label for="ubahFoto">Foto Kamar</label>
                 <input type="file" id="ubahFoto" name="foto_kamar" accept="image/jpeg,image/png,image/webp">
+                <p class="admin-feedback photo-upload-error" role="alert" hidden></p>
                 <small class="form-hint">Pilih foto baru jika ingin mengganti foto lama.</small>
 
 
@@ -722,7 +730,7 @@ include __DIR__ . '/../includes/header.php';
                 </label>
 
                 <label for="catatanStatus">Catatan (opsional)</label>
-                <textarea
+                    <textarea maxlength="500"
                     id="catatanStatus"
                     name="catatan"
                     placeholder="Tuliskan alasan perubahan status"
@@ -956,6 +964,29 @@ include __DIR__ . '/../includes/header.php';
     </div>
 
 </main>
+
+<script>
+document.querySelectorAll('#formTambahKamar, #formUbahKamar').forEach((form) => {
+    const input = form.querySelector('input[name="foto_kamar"]');
+    const message = form.querySelector('.photo-upload-error');
+    if (!input || !message) return;
+
+    const validatePhotoSize = () => {
+        const file = input.files?.[0];
+        const tooLarge = file && file.size > 5 * 1024 * 1024;
+        message.textContent = tooLarge ? 'Ukuran foto maksimal 5 MB. Pilih foto yang lebih kecil.' : '';
+        message.hidden = !tooLarge;
+        return !tooLarge;
+    };
+
+    input.addEventListener('change', validatePhotoSize);
+    form.addEventListener('submit', (event) => {
+        if (validatePhotoSize()) return;
+        event.preventDefault();
+        message.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+});
+</script>
 
 <?php include __DIR__ . '/../includes/footer.php'; ?>
 

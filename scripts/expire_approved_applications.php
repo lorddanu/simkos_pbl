@@ -17,7 +17,9 @@ try {
                 AND (batas_pembayaran IS NULL OR batas_pembayaran <= (NOW() AT TIME ZONE 'Asia/Jakarta'))
             ) OR (
                 status = 'pembayaran_ditolak'
-                AND (batas_upload_ulang IS NULL OR batas_upload_ulang <= (NOW() AT TIME ZONE 'Asia/Jakarta'))
+                AND notifikasi_dibaca = TRUE
+                AND batas_upload_ulang IS NOT NULL
+                AND batas_upload_ulang <= (NOW() AT TIME ZONE 'Asia/Jakarta')
             )
         RETURNING id_pengajuan"
     );

@@ -42,7 +42,7 @@ Role `admin` dikenali oleh helper autentikasi dan diarahkan ke `admin/dashboard.
 | `sql/01_schema_simkos.sql` | Tabel inti kamar, penghuni, sewa, pembayaran, dan keluhan. |
 | `sql/01_schema_simkos.sql` | Tabel akun/migrasi role dan tambahan kolom aplikasi. |
 | `sql/01_schema_simkos.sql` | Tabel pengajuan sewa dan relasi pembayaran untuk alur admin. |
-| `sql/01_schema_simkos.sql` | Tenggat pembayaran 24 jam sejak pengajuan disetujui admin; tenggat unggah ulang setelah pembayaran ditolak adalah 30 menit. |
+| `sql/01_schema_simkos.sql` | Tenggat pembayaran 24 jam sejak pengajuan disetujui admin; tenggat unggah ulang setelah pembayaran ditolak dimulai 30 menit saat calon pertama kali membuka notifikasinya. |
 | `scripts/expire_approved_applications.php` | Job CLI untuk membatalkan pengajuan yang melewati tenggat. |
 | `scripts/repair_accepted_rentals.php` | Pemulihan CLI untuk pembayaran pengajuan yang sudah diterima tetapi data sewanya belum terbentuk. |
 | `sql/02_data_demo_simkos.sql` | Data kamar dan akun demo untuk presentasi. |
@@ -102,7 +102,7 @@ flowchart TD
 ## 5. Alur admin dan reset simulasi
 
 1. Calon penghuni mengirim pengajuan sewa. Status tersimpan sebagai `menunggu_persetujuan`.
-2. Admin memilih setujui atau tolak dari halaman data penghuni. Jika disetujui, sistem memulai tenggat pembayaran 24 jam dan menampilkannya di Notifikasi serta di bawah catatan pada halaman pembayaran. Jika pembayaran ditolak, calon penghuni memiliki waktu 30 menit untuk mengunggah ulang.
+2. Admin memilih setujui atau tolak dari halaman data penghuni. Jika disetujui, sistem memulai tenggat pembayaran 24 jam dan menampilkannya di Notifikasi serta di bawah catatan pada halaman pembayaran. Jika pembayaran ditolak, hitungan 30 menit dimulai ketika calon pertama kali membuka Notifikasi; membuka ulang halaman tidak mengulang hitungan.
 3. Jika pembayaran belum diajukan sampai tenggat berakhir, status menjadi `kedaluwarsa` dan kamar tersedia kembali. Pembayaran yang diajukan tepat waktu masuk ke daftar verifikasi admin; bukti unggahan opsional untuk simulasi.
 4. Jika admin menolak pembayaran, calon dapat mengirim pembayaran lagi. Jika admin menerima, sistem membuat sewa, menandai kamar terisi, dan role efektif akun menjadi penghuni.
 5. Secara default, refresh tidak menjalankan reset sehingga perubahan tersimpan di PostgreSQL tetap ada. Untuk demo lokal saja, set `SIMKOS_DEMO_RESET_ON_RELOAD=true`; halaman kemudian mengirim reset ke `reset_demo.php` saat browser di-refresh dan helper mengembalikan perubahan yang dicatat oleh sesi itu. Alur pengajuan/pembayaran lintas role dan aktivasi sewa tetap dipertahankan.

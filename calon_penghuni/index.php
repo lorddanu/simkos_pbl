@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi'] ?? '') === 'expire_
         $st = $pdo->prepare(
             "SELECT status,
                     (status = 'menunggu_pembayaran' AND (batas_pembayaran IS NULL OR batas_pembayaran <= (NOW() AT TIME ZONE 'Asia/Jakarta'))) AS waktu_habis,
-                    (status = 'pembayaran_ditolak' AND (batas_upload_ulang IS NULL OR batas_upload_ulang <= (NOW() AT TIME ZONE 'Asia/Jakarta'))) AS unggah_ulang_habis
+                    (status = 'pembayaran_ditolak' AND notifikasi_dibaca = TRUE AND batas_upload_ulang IS NOT NULL AND batas_upload_ulang <= (NOW() AT TIME ZONE 'Asia/Jakarta')) AS unggah_ulang_habis
                FROM pengajuan_sewa
               WHERE id_pengajuan = ? AND id_penghuni = ? FOR UPDATE"
         );
@@ -81,7 +81,7 @@ $stExpire = $pdo->prepare(
     "SELECT id_pengajuan FROM pengajuan_sewa
       WHERE id_penghuni = ? AND (
         (status = 'menunggu_pembayaran' AND (batas_pembayaran IS NULL OR batas_pembayaran <= (NOW() AT TIME ZONE 'Asia/Jakarta')))
-        OR (status = 'pembayaran_ditolak' AND (batas_upload_ulang IS NULL OR batas_upload_ulang <= (NOW() AT TIME ZONE 'Asia/Jakarta')))
+        OR (status = 'pembayaran_ditolak' AND notifikasi_dibaca = TRUE AND batas_upload_ulang IS NOT NULL AND batas_upload_ulang <= (NOW() AT TIME ZONE 'Asia/Jakarta'))
       )"
 );
 $stExpire->execute([(int) ($user['id_penghuni'] ?? 0)]);
@@ -92,21 +92,21 @@ $stExpire = $pdo->prepare(
     "UPDATE pengajuan_sewa SET status = 'kedaluwarsa', diperbarui_pada = NOW()
       WHERE id_penghuni = ? AND (
         (status = 'menunggu_pembayaran' AND batas_pembayaran IS NOT NULL AND batas_pembayaran <= (NOW() AT TIME ZONE 'Asia/Jakarta'))
-        OR (status = 'pembayaran_ditolak' AND batas_upload_ulang IS NOT NULL AND batas_upload_ulang <= (NOW() AT TIME ZONE 'Asia/Jakarta'))
+        OR (status = 'pembayaran_ditolak' AND notifikasi_dibaca = TRUE AND batas_upload_ulang IS NOT NULL AND batas_upload_ulang <= (NOW() AT TIME ZONE 'Asia/Jakarta'))
       )"
 );
 $stExpire->execute([(int) ($user['id_penghuni'] ?? 0)]);
 $kamarKosong = [];
 if ($halaman === 'kamar') {
     $kamarKosong = $pdo->query(
-        "SELECT k.id_kamar, k.nomor_kamar, k.harga_bulanan, k.foto_kamar
+        "SELECT k.id_kamar, k.nomor_kamar, k.harga_bulanan, k.foto_kamar, k.status, k.catatan_status
            FROM kamar k
-          WHERE k.status = 'kosong'
+          WHERE k.status IN ('kosong', 'tidak tersedia')
             AND NOT EXISTS (
                 SELECT 1 FROM pengajuan_sewa ps
                  WHERE ps.id_kamar = k.id_kamar
                    AND ps.status IN ('menunggu_persetujuan', 'menunggu_pembayaran', 'menunggu_verifikasi', 'pembayaran_ditolak')
-            )
+                )
           ORDER BY k.nomor_kamar"
     )->fetchAll();
 }
@@ -239,9 +239,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi'] ?? '') === 'kirim_p
     $idPengajuanBayar = filter_input(INPUT_POST, 'id_pengajuan', FILTER_VALIDATE_INT) ?: 0;
     $jumlahBulanBayar = filter_input(INPUT_POST, 'jumlah_bulan', FILTER_VALIDATE_INT) ?: 0;
     $st = $pdo->prepare(
-        "SELECT ps.id_pengajuan, ps.id_kamar, k.nomor_kamar, ps.total, ps.harga_bulanan, ps.jumlah_bulan, ps.tanggal_mulai, ps.tanggal_selesai, ps.status, ps.batas_pembayaran, ps.batas_upload_ulang
+        "SELECT ps.id_pengajuan, ps.id_kamar, k.nomor_kamar, ps.total, ps.harga_bulanan, ps.jumlah_bulan, ps.tanggal_mulai, ps.tanggal_selesai, ps.status, ps.batas_pembayaran, ps.batas_upload_ulang, ps.notifikasi_dibaca
            FROM pengajuan_sewa ps JOIN kamar k USING (id_kamar)
           WHERE id_pengajuan = ? AND id_penghuni = ?
+            AND (ps.status <> 'pembayaran_ditolak' OR ps.notifikasi_dibaca = TRUE)
             AND ps.status IN ('menunggu_pembayaran', 'pembayaran_ditolak')"
     );
     $st->execute([$idPengajuanBayar, (int) $user['id_penghuni']]);
@@ -283,7 +284,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi'] ?? '') === 'kirim_p
                 $st = $pdo->prepare(
                     "SELECT status,
                             (status = 'menunggu_pembayaran' AND (batas_pembayaran IS NULL OR batas_pembayaran <= (NOW() AT TIME ZONE 'Asia/Jakarta'))) AS waktu_habis,
-                            (status = 'pembayaran_ditolak' AND (batas_upload_ulang IS NULL OR batas_upload_ulang <= (NOW() AT TIME ZONE 'Asia/Jakarta'))) AS unggah_ulang_habis
+                            (status = 'pembayaran_ditolak' AND notifikasi_dibaca = TRUE AND batas_upload_ulang IS NOT NULL AND batas_upload_ulang <= (NOW() AT TIME ZONE 'Asia/Jakarta')) AS unggah_ulang_habis
                        FROM pengajuan_sewa WHERE id_pengajuan = ? AND id_penghuni = ? FOR UPDATE"
                 );
                 $st->execute([$idPengajuanBayar, (int) $user['id_penghuni']]);
@@ -395,6 +396,47 @@ if (!empty($user['id_penghuni'])) {
     $pengajuan = $st->fetch() ?: null;
 }
 
+$notifikasiDibaca = $pengajuan && in_array(
+    $pengajuan['notifikasi_dibaca'] ?? false,
+    [true, 1, '1', 't'],
+    true
+);
+if ($halaman === 'notifikasi' && $pengajuan && !$notifikasiDibaca) {
+    demo_track_before_change('pengajuan_sewa', (int) $pengajuan['id_pengajuan']);
+    if ($pengajuan['status'] === 'pembayaran_ditolak') {
+        // Mulai hitungan 30 menit saat calon pertama kali membuka notifikasi penolakan.
+        $st = $pdo->prepare(
+            "UPDATE pengajuan_sewa
+                SET batas_upload_ulang = (NOW() AT TIME ZONE 'Asia/Jakarta') + INTERVAL '30 minutes',
+                    notifikasi_dibaca = TRUE
+              WHERE id_pengajuan = ? AND status = 'pembayaran_ditolak' AND notifikasi_dibaca = FALSE
+          RETURNING (EXTRACT(EPOCH FROM (batas_upload_ulang AT TIME ZONE 'Asia/Jakarta')) * 1000)::BIGINT AS batas_upload_ulang_ms,
+                    (EXTRACT(EPOCH FROM NOW()) * 1000)::BIGINT AS db_now_ms"
+        );
+        $st->execute([$pengajuan['id_pengajuan']]);
+        $timerMulai = $st->fetch();
+        if (!$timerMulai) {
+            $st = $pdo->prepare(
+                "SELECT (EXTRACT(EPOCH FROM (batas_upload_ulang AT TIME ZONE 'Asia/Jakarta')) * 1000)::BIGINT AS batas_upload_ulang_ms,
+                        (EXTRACT(EPOCH FROM NOW()) * 1000)::BIGINT AS db_now_ms
+                   FROM pengajuan_sewa
+                  WHERE id_pengajuan = ? AND status = 'pembayaran_ditolak'"
+            );
+            $st->execute([$pengajuan['id_pengajuan']]);
+            $timerMulai = $st->fetch();
+        }
+        if ($timerMulai) {
+            $pengajuan['batas_upload_ulang_ms'] = $timerMulai['batas_upload_ulang_ms'];
+            $pengajuan['db_now_ms'] = $timerMulai['db_now_ms'];
+        }
+    } else {
+        $pdo->prepare('UPDATE pengajuan_sewa SET notifikasi_dibaca = TRUE WHERE id_pengajuan = ?')
+            ->execute([$pengajuan['id_pengajuan']]);
+    }
+    $pengajuan['notifikasi_dibaca'] = true;
+    $notifikasiDibaca = true;
+}
+
 $batasPembayaranMs = (int) ($pengajuan['batas_pembayaran_ms'] ?? 0);
 $batasUploadUlangMs = (int) ($pengajuan['batas_upload_ulang_ms'] ?? 0);
 $batasAktifMs = ($pengajuan['status'] ?? '') === 'pembayaran_ditolak' ? $batasUploadUlangMs : $batasPembayaranMs;
@@ -419,6 +461,12 @@ if (in_array($halaman, ['pembayaran', 'metode'], true) &&
     header('Location: index.php?halaman=notifikasi');
     exit;
 }
+if (in_array($halaman, ['pembayaran', 'metode'], true)
+    && ($pengajuan['status'] ?? '') === 'pembayaran_ditolak'
+    && !$notifikasiDibaca) {
+    header('Location: index.php?halaman=notifikasi');
+    exit;
+}
 
 $pembayaran = null;
 if ($halaman === 'pembayaran_terkirim' && $pengajuan) {
@@ -437,13 +485,7 @@ if ($halaman === 'pembayaran_terkirim' && $pengajuan) {
     }
 }
 
-if ($halaman === 'notifikasi' && $pengajuan) {
-    demo_track_before_change('pengajuan_sewa', (int) $pengajuan['id_pengajuan']);
-    $st = $pdo->prepare('UPDATE pengajuan_sewa SET notifikasi_dibaca = TRUE WHERE id_pengajuan = ?');
-    $st->execute([$pengajuan['id_pengajuan']]);
-    $pengajuan['notifikasi_dibaca'] = true;
-}
-$adaNotifikasiBaru = $pengajuan && !$pengajuan['notifikasi_dibaca'];
+$adaNotifikasiBaru = $pengajuan && !$notifikasiDibaca;
 
 $mainClass = match ($halaman) {
     'dashboard' => 'dashboard-page',

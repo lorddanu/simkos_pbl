@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS kamar (
         CHECK (status IN ('kosong', 'terisi', 'tidak tersedia')),
     harga_bulanan NUMERIC(10,2) NOT NULL CHECK (harga_bulanan >= 0),
     deskripsi TEXT,
+    catatan_status TEXT,
     foto_kamar VARCHAR(255)
 );
 
